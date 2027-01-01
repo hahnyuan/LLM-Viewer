@@ -24,7 +24,7 @@ Open [127.0.0.1:5173](http://127.0.0.1:5173/). The development server forwards `
 
 ## HTTP API
 
-Run these requests against the Python server. The second request reproduces the [4-bit example](../README.md#reproduce-this-run).
+Run these requests against the Python server. The second request reproduces the [4-bit example](../README.md#cli).
 
 ```sh
 curl -fsS http://127.0.0.1:5050/api/catalog

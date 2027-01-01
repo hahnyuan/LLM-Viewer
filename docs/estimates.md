@@ -4,7 +4,7 @@
 
 ## Why Block 4 spends 20.5 ms on routed experts
 
-Run the [RTX 5090 example](../README.md#reproduce-this-run) with 4-bit weights, 70% compute and 82% memory bandwidth. The effective rates are 293.44 TFLOP/s and 1,469.44 GB/s. In **Block 4 → Routed experts**, prefill processes 16,384 tokens together. Each decode step processes just one. That difference changes which hardware limit matters.
+Run the [RTX 5090 example](../README.md#cli) with 4-bit weights, 70% compute and 82% memory bandwidth. The effective rates are 293.44 TFLOP/s and 1,469.44 GB/s. In **Block 4 → Routed experts**, prefill processes 16,384 tokens together. Each decode step processes just one. That difference changes which hardware limit matters.
 
 | Phase | Work ÷ compute rate | Traffic ÷ bandwidth | Time per call | Calls |
 | --- | ---: | ---: | ---: | ---: |

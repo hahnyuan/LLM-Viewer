@@ -1,20 +1,29 @@
 # <img src="frontend/mark.svg" width="34" height="34" alt=""> LLM Viewer
 
-**[Open viewer](https://llm-viewer.com/)** · [Compare](https://llm-viewer.com/#compare) · [Run locally](frontend/README.md) · [Paper](https://arxiv.org/abs/2402.16363)
+**[Open GUI](https://llm-viewer.com/)** · [CLI](#cli) · [Run locally](frontend/README.md) · [Paper](https://arxiv.org/abs/2402.16363)
 
-LLM Viewer uses a Roofline model to estimate inference latency and memory use. Open a block to see which operators take the most time and whether compute or memory bandwidth limits them. You don’t need a GPU or model weights.
+LLM Viewer estimates inference latency and memory use from model and hardware specifications. The **GUI** lets you inspect individual operators in a browser. The **CLI** runs the same Roofline calculations offline and exports the results. Neither needs a GPU or model weights.
+
+## GUI
+
+[Open the viewer](https://llm-viewer.com/) and click **Model** or **Hardware**. Filter by vendor or type a name, model ID or memory size. For example, open **Hardware**, choose **Consumer**, then search for `5090`. Select a row to update the estimate.
 
 ![Qwen4 35B A3B, block 4. Routed experts take an estimated 20.5 ms.](figs/qwen4-block.png)
 
 **Qwen4 35B A3B on a 32 GB RTX 5090.** The demo starts with 4-bit weights and 16-bit activations and cache (W4A16KV16). Open **Block 4 → Routed experts** to see the graph above. Switching to 8-bit weights raises the memory estimate from 18.5 GB to 35.8 GB, beyond the card’s capacity.
 
-## Reproduce this run
+Use [Compare](https://llm-viewer.com/#compare) to vary one setting at a time. Under **Vary**, choose **Hardware**, select the devices, then click **Apply selection** and **Run sweep**. The result table shows latency, throughput and peak memory side by side.
 
-Use Python 3.11 or newer. The CLI runs from the checkout with just the standard library.
+## CLI
+
+Use Python 3.11 or newer. The CLI runs from the repository root with just the standard library. List the available IDs, then reproduce the GUI example:
 
 ```sh
 git clone https://github.com/hahnyuan/LLM-Viewer.git
 cd LLM-Viewer
+python3 -m llm_viewer models
+python3 -m llm_viewer hardware
+
 python3 -m llm_viewer analyze \
   --model Qwen/Qwen4-35B-A3B --hardware nvidia_RTX5090 \
   --prompt 16384 --output 2048 --w-bits 4 --csv trace.csv \
@@ -23,7 +32,7 @@ python3 -m llm_viewer analyze \
 
 The command prints a JSON summary and writes one row per operator in each block group to `trace.csv`. [See how the viewer gets 20.5 ms](docs/estimates.md) for the routed experts in Block 4.
 
-## Change the batch size
+### Sweep batch size in Python
 
 ```python
 from llm_viewer import Analyzer

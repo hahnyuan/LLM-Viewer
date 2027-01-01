@@ -2,7 +2,7 @@
 
 # Running the 0.4 scripts
 
-Use these commands for the [original notebooks](../examples/) or code that imports `ModelAnalyzer`. For new experiments, start with [the 0.5 CLI example](../README.md#reproduce-this-run). Record the Git commit with your results: the two engines use different formulas.
+Use these commands for the [original notebooks](../examples/) or code that imports `ModelAnalyzer`. For new experiments, start with [the 0.5 CLI example](../README.md#cli). Record the Git commit with your results: the two engines use different formulas.
 
 ## Installation
 
