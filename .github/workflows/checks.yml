@@ -1,7 +1,7 @@
 name: Checks
 on:
   push:
-    branches: [main]
+    branches: [main, v0.5]
   pull_request:
 
 permissions:
