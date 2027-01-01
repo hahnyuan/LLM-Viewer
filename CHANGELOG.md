@@ -1,5 +1,9 @@
 # Changelog
 
+## v0.5.3 · 2027-01-01
+
+The web demo opens with 4-bit weights on an RTX 5090 (W4A16KV16). Select a preset or set each width separately: 16, 8, 6, 5, 4, 3, 2, 1.58 or 1 bit. The model heading shows the active combination. **Parallelism** opens by default. **Hardware utilization** has its own panel and uses percentages; the API still accepts fractions of peak.
+
 ## v0.5.2 · 2027-01-01
 
 The web viewer now starts with a GeForce RTX 5090, 16,384 prompt tokens and 2,048 output tokens. When a request exceeds device memory, the viewer shows the shortfall and suggests a setting to try. The [worked example](https://github.com/hahnyuan/LLM-Viewer/blob/v0.5.2/README.md) follows one request from the memory warning to the operators in Block 4. CLI and API defaults are unchanged.
