@@ -321,3 +321,19 @@ dialog .spread { margin-bottom:18px }
     position:sticky; left:0; background:var(--panel); max-width:45vw; white-space:normal; overflow-wrap:anywhere
   }
 }
+
+.library-controls input { flex:1 1 230px; margin-right:auto }
+.library-controls select { min-width:142px; height:38px; font-size:13px }
+.library .vendor th {
+  padding:9px 18px; background:var(--tint); color:var(--accent); font-weight:650;
+  font-size:13px; text-transform:none; letter-spacing:normal
+}
+.vendor span { position:sticky; left:16px }
+.vendor em { font:11px var(--mono); margin-left:6px; opacity:.85 }
+.library time { font:12px var(--mono) }
+@media (max-width:680px) {
+  .library-controls input { flex-basis:100%; max-width:none }
+  .library-controls select { flex:1; min-width:0 }
+  .scroll .library .vendor th { position:static; max-width:none; background:var(--tint) }
+  .library .vendor span { left:12px }
+}

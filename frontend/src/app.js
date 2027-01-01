@@ -57,6 +57,25 @@ function field(key, label, value, min, max, step = 1) {
   return `<label>${label}<input name="${key}" type="number" min="${min}" step="${step}" ${max == null ? '' : `max="${max}"`} value="${html(value)}" required></label>`
 }
 
+function byVendor(items) {
+  const groups = new Map()
+  for (const item of items) {
+    const vendor = item.vendor || 'Custom'
+    if (!groups.has(vendor)) groups.set(vendor, [])
+    groups.get(vendor).push(item)
+  }
+  return groups
+}
+
+function presetOptions(items, selected) {
+  const ids = new Set(Array.isArray(selected) ? selected : [selected])
+  return Array.from(byVendor(items), ([vendor, presets]) =>
+    `<optgroup label="${html(vendor)}">${presets.map(item => {
+      const date = item.released ? ' · ' + item.released.slice(0, 7) : ''
+      return `<option value="${html(item.id)}" ${ids.has(item.id) ? 'selected' : ''}>${html(item.name + date)}</option>`
+    }).join('')}</optgroup>`).join('')
+}
+
 function options(items, current) {
   return items.map(item => {
     const id = item.id ?? item
@@ -65,7 +84,8 @@ function options(items, current) {
 }
 
 function chooser(key, label, items, current) {
-  return `<label>${label}<select name="${key}">${options(items, current)}</select></label>`
+  const markup = key === 'model' || key === 'hardware' ? presetOptions(items, current) : options(items, current)
+  return `<label>${label}<select name="${key}">${markup}</select></label>`
 }
 
 function configuration() {
@@ -245,8 +265,8 @@ function compare() {
       <form id="sweep" class="row">
         ${chooser('axis','Vary',choices.map(([id,name])=>({id,name})),sweepKey)}
         ${sweepKey === 'hardware' ?
-          `<label>Devices<select name="devices" multiple required>${catalog.hardware.map((d,i) =>
-            `<option value="${html(d.id)}" ${i < 3 ? 'selected' : ''}>${html(d.name)}</option>`).join('')}</select></label>` :
+          `<label>Devices<select name="devices" multiple required>${presetOptions(catalog.hardware,
+            ['nvidia_H100_SXM', 'nvidia_H200', 'nvidia_B200'])}</select></label>` :
           `<label>Values separated by commas<input name="values" value="${html(sweepValues)}" required></label>`}
         <button class="primary">Run sweep →</button>
       </form>
@@ -308,30 +328,66 @@ async function sweep(form) {
   showComparison()
 }
 
+function libraryRow(item, hw) {
+  const fields = hw ? [item.memory_gb + ' GB', item.bandwidth_gbps + ' GB/s', item.fp16_tflops,
+    item.fp8_tflops || '—', item.int8_tops || '—', item.link_gbps ? item.link_gbps + ' GB/s' : '—'] :
+    [item.family, params(item.params), params(item.active_params), item.hidden, item.layers, item.vision ? 'Text + image' : 'Text']
+  const releaseSource = item.release_source || item.source
+  const date = `<time datetime="${html(item.released)}">${html(item.released)}</time>`
+  return `<tr><td><b>${html(item.name)}</b>${item.aa ? ' <span class="badge" title="Artificial Analysis">AA</span>' : ''}
+    <small>${html(item.id)}${item.source?.startsWith('https://') ? ` · <a href="${html(item.source)}" target="_blank" rel="noopener">Source ↗</a>` : ''}</small>
+    ${!hw ? `<small>${html(item.kinds.join(' · '))}</small>` : ''}</td>
+    <td>${releaseSource?.startsWith('https://') ? `<a href="${html(releaseSource)}" target="_blank" rel="noopener" title="Release source">${date}</a>` : date}</td>
+    ${fields.map(value => `<td>${html(value)}</td>`).join('')}
+    <td><button data-pick="${html(item.id)}">Analyze →</button></td></tr>`
+}
+
 function library() {
   const hw = page === 'hardware'
   const title = hw ? 'Hardware' : 'Models'
   const items = hw ? catalog.hardware : catalog.models
-  const columns = hw ? ['Device','Memory','Bandwidth','FP16','FP8','INT8','Link'] :
-    ['Model','Family','Parameters','Active','Hidden','Layers','Input']
-  view.innerHTML = `<div class="spread title"><h1>${title} <small>${items.length}</small></h1>
+  const groups = byVendor(items)
+  const columns = hw ? ['Device','Released','Memory','Bandwidth','FP16','FP8','INT8','Link'] :
+    ['Model','Released','Family','Parameters','Active','Hidden','Layers','Input']
+  view.innerHTML = `<div class="spread title"><h1>${title} <small id="results-count" aria-live="polite"></small></h1>
     ${hw ? '<button class="primary" data-action="custom">+ Custom device</button>' : ''}</div>
-    <section class="panel"><div class="head"><input type="search" id="filter" placeholder="Find ${title.toLowerCase()}…" aria-label="Filter ${title}"></div>
+    <section class="panel"><div class="head library-controls">
+      <input type="search" id="filter" placeholder="Find ${title.toLowerCase()}…" aria-label="Filter ${title}">
+      <select id="vendor" aria-label="Vendor"><option value="">All vendors</option>${options([...groups.keys()])}</select>
+      <select id="order" aria-label="Release order"><option value="new">Newest first</option><option value="old">Oldest first</option></select>
+    </div>
     <div class="scroll"><table class="library">
-      <thead><tr>${columns.map(x => `<th>${x}</th>`).join('')}<th></th></tr></thead>
-      <tbody>${items.map((item,i) => {
-        const fields = hw ? [item.memory_gb + ' GB', item.bandwidth_gbps + ' GB/s',
-          item.fp16_tflops, item.fp8_tflops || '—', item.int8_tops || '—', item.link_gbps ? item.link_gbps + ' GB/s' : '—'] :
-          [item.family,params(item.params),params(item.active_params),item.hidden,item.layers,item.vision ? 'Text + image' : 'Text']
-        return `<tr><td><b>${html(item.name)}</b>${item.aa ? ' <span class="badge" title="Artificial Analysis">AA</span>' : ''}
-          <small>${html(item.id)}${item.source?.startsWith('https://') ? ` · <a href="${html(item.source)}" target="_blank" rel="noopener">Source ↗</a>` : ''}</small>
-          ${!hw ? `<small>${html(item.kinds.join(' · '))}</small>` : ''}</td>
-        ${fields.map(value=>`<td>${html(value)}</td>`).join('')}
-        <td><button data-pick="${i}">Analyze →</button></td></tr>`
-      }).join('')}</tbody>
+      <thead><tr>${columns.map(x => `<th scope="col">${x}</th>`).join('')}<th></th></tr></thead>
     </table></div>
+    <p id="no-matches" class="caption" hidden>No matches. Change the vendor or search term.</p>
     <p class="caption">${hw ? 'Arithmetic peaks in TFLOP/s (FP16, FP8) or TOP/s (INT8). Bandwidth uses decimal GB/s.' :
       'Parameter counts describe the configured architecture. Active counts depend on expert routing.'}</p></section>`
+
+  function update() {
+    const query = $('#filter').value.trim().toLowerCase()
+    const vendor = $('#vendor').value
+    const table = $('.library')
+    let count = 0
+    let body = ''
+    for (const [name, presets] of groups) {
+      if (vendor && vendor !== name) continue
+      const matches = presets.filter(item =>
+        [name, item.name, item.id, item.family, item.released, ...(item.kinds || [])]
+          .join(' ').toLowerCase().includes(query))
+      if (!matches.length) continue
+      if ($('#order').value === 'old') matches.sort((a,b) => a.released.localeCompare(b.released))
+      count += matches.length
+      body += `<tbody><tr class="vendor"><th scope="rowgroup" colspan="${columns.length + 1}">
+        <span>${html(name)} <em>${matches.length}</em></span></th></tr>
+        ${matches.map(item => libraryRow(item, hw)).join('')}</tbody>`
+    }
+    table.querySelectorAll('tbody').forEach(group => group.remove())
+    table.insertAdjacentHTML('beforeend', body)
+    $('#results-count').textContent = count === items.length ? count : count + ' / ' + items.length
+    $('#no-matches').hidden = count > 0
+  }
+  $('#filter').oninput = $('#vendor').onchange = $('#order').onchange = update
+  update()
 }
 
 function custom() {
@@ -432,6 +488,9 @@ function navigate() {
       for (const key of Object.keys(next)) {
         if (typeof next[key] === typeof shared[key]) next[key] = shared[key]
       }
+      if (Object.hasOwn(catalog.hardware_aliases || {}, next.hardware)) {
+        next.hardware = catalog.hardware_aliases[next.hardware]
+      }
       if (shared.hardware?.id === 'custom' && typeof shared.hardware.name === 'string') next.hardware = shared.hardware
       if (!model(next) || !device(next) || !['chat','prefill','decode'].includes(next.stage)) throw new Error()
       config = next
@@ -500,8 +559,8 @@ document.addEventListener('click', e => {
   else if (d.layer) { chooseLayer(+d.layer); $('#graph').scrollIntoView() }
   else if (d.run) { config = {...comparisons[d.run].config}; openAnalysis() }
   else if (d.pick) {
-    if (page === 'hardware') config.hardware = catalog.hardware[d.pick].id
-    else { config.model = catalog.models[d.pick].id; config.image_size = 0 }
+    if (page === 'hardware') config.hardware = d.pick
+    else { config.model = d.pick; config.image_size = 0 }
     openAnalysis()
   }
 })
@@ -550,12 +609,6 @@ document.addEventListener('change', e => {
   }
 })
 
-document.addEventListener('input', e => {
-  if (e.target.id !== 'filter') return
-  for (const row of document.querySelectorAll('.library tbody tr')) {
-    row.hidden = !row.textContent.toLowerCase().includes(e.target.value.trim().toLowerCase())
-  }
-})
 window.addEventListener('resize', () => { if ($('.dag')) applyZoom() })
 
 let dark = matchMedia('(prefers-color-scheme: dark)').matches
