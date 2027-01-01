@@ -1,5 +1,6 @@
 import { html, bytes, time, number, network, networkBlocks, graph, operatorDetails, operators, memory, memoryAdvice, memoryIcon, precisionCode, roofline, timeline } from './charts.js'
 
+import {explainFields, hideHelp, renderDocs} from './help.js'
 import {reportCache} from './reports.js'
 
 const $ = selector => document.querySelector(selector)
@@ -127,7 +128,7 @@ function configuration() {
           ${model(c).vision ? field('image_size', 'Image side (px)', c.image_size, 0, 4096) : ''}
         </div>
       </fieldset>
-      <fieldset><legend>Precision · bits</legend>
+      <fieldset><legend data-help="precision">Precision · bits</legend>
         <select name="precision" aria-label="Precision preset">
           ${precisionPresets.has(code) ? '' : `<option disabled selected>Custom · ${html(code)}</option>`}
           ${options([...precisionPresets.keys()], code)}
@@ -151,6 +152,7 @@ function configuration() {
       </fieldset>
       <button class="primary run">Run analysis →</button>
     </form>`
+  explainFields(controls)
 }
 
 function readSettings() {
@@ -172,13 +174,13 @@ function readSettings() {
 
 function tools() {
   return `<div class="actions">
-    <button title="Share current analysis" data-action="share">${icon('share')} Share</button>
-    <button data-action="export">${icon('download')} Export</button>
+    <button data-help="share" data-action="share">${icon('share')} Share</button>
+    <button data-help="export" data-action="export">${icon('download')} Export</button>
   </div>`
 }
 
-function metric(symbol, title, value, note) {
-  return `<section class="metric"><h3>${icon(symbol)}${title}</h3><strong>${value}</strong><small>${note}</small></section>`
+function metric(key, symbol, title, value, note) {
+  return `<section data-help="${key}" class="metric"><h3>${icon(symbol)}${title}</h3><strong>${value}</strong><small>${note}</small></section>`
 }
 
 const legend = `<div class="legend"><span><i class="memory"></i>Memory</span><span><i class="compute"></i>Compute</span><span><i class="communication"></i>Link</span></div>`
@@ -209,16 +211,16 @@ function analysis() {
     ${memoryAlert(s, advice)}
     ${warn(warnings.filter(w => !advice || !w.startsWith('Estimated memory exceeds device capacity.')))}
     <div class="metrics">
-      ${metric('clock', 'Latency', time(s.latency), c.stage === 'decode' ? 'One decode step' : `First token · ${time(s.ttft)}`)}
-      ${metric('bolt', 'Throughput', number(s.throughput,'tok/s'), c.stage === 'prefill' ? 'Prompt tokens' : `Per output token · ${time(s.tpot)}`)}
-      ${advice ? `<section class="metric exceeds"><h3>${memoryIcon} Peak memory</h3>
+      ${metric('latency', 'clock', 'Latency', time(s.latency), c.stage === 'decode' ? 'One decode step' : `First token · ${time(s.ttft)}`)}
+      ${metric('throughput', 'bolt', 'Throughput', number(s.throughput,'tok/s'), c.stage === 'prefill' ? 'Prompt tokens' : `Per output token · ${time(s.tpot)}`)}
+      ${advice ? `<section data-help="memory" class="metric exceeds"><h3>${memoryIcon} Peak memory</h3>
         <strong>${bytes(s.memory)}</strong><small>Over limit · ${bytes(s.capacity)} available</small></section>`
-        : metric('stack', 'Peak memory', bytes(s.memory), `Per device · ${bytes(s.capacity)} total`)}
-      ${metric('chip', 'Devices', s.gpus, `Capacity floor · ${s.min_gpus ?? '—'}`)}
+        : metric('memory', 'stack', 'Peak memory', bytes(s.memory), `Per device · ${bytes(s.capacity)} total`)}
+      ${metric('gpus', 'chip', 'Devices', s.gpus, `Capacity floor · ${s.min_gpus ?? '—'}`)}
     </div>
     <section id="graph" class="panel">
       <div class="head">
-      <div class="graph-title"><h2>Computation graph</h2><small id="graph-hint"></small></div>
+      <div class="graph-title"><h2 data-help="layer">Computation graph</h2><small id="graph-hint"></small></div>
       <button class="link" data-action="back" hidden>← Full network</button>
       <select id="layer" aria-label="Network or block">
         <option value="-1">Full network</option>
@@ -232,12 +234,12 @@ function analysis() {
       <div id="details"></div><small id="positions"></small>
     </section>
     <div class="pair">
-      <section class="panel chart"><div class="head"><h2>Roofline</h2><small>Log scale</small></div>
+      <section class="panel chart"><div class="head"><h2 data-help="ridge">Roofline</h2><small>Log scale</small></div>
         <div id="roof"></div><small id="intensity"></small></section>
-      <section class="panel chart"><div class="head"><h2>Memory footprint</h2>
+      <section class="panel chart"><div class="head"><h2 data-help="memory">Memory footprint</h2>
         ${advice ? `<small class="over-label">${memoryIcon} ${bytes(s.memory - s.capacity)} over capacity</small>` : '<small>Per device</small>'}</div>${memory(s)}</section>
     </div>
-    <section class="panel chart"><div class="head"><h2>Execution timeline</h2><small>Grouped by layer type · before overlap</small></div>
+    <section class="panel chart"><div class="head"><h2 data-help="repeat">Execution timeline</h2><small>Grouped by layer type · before overlap</small></div>
       <div class="phases"><span><i class="memory"></i>Memory-bound <b>${time(s.memory_time)}</b></span>
         <span><i class="compute"></i>Compute-bound <b>${time(s.compute_time)}</b></span>
         <span><i class="communication"></i>Communication <b>${time(s.communication)}</b></span></div>
@@ -250,6 +252,7 @@ function analysis() {
          `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}
     </dl></section>
     <footer>Estimates use peak rates scaled by your utilization settings. <a href="#docs">Read assumptions →</a></footer>`
+  explainFields(view)
   chooseLayer(-1)
 }
 
@@ -342,11 +345,12 @@ function compare() {
       </form>
     </section>
     <section class="panel chart"><div class="spread"><h2>Saved runs · ${pinned.length}/8</h2>
-      <button data-action="save" ${pinned.length >= 8 ? 'disabled' : ''}>+ Save current run</button></div>
+      <button data-help="saved" data-action="save" ${pinned.length >= 8 ? 'disabled' : ''}>+ Save current run</button></div>
       <p>Save a result, change your settings, then run another analysis. Saved runs last until you reload.</p>
       <div class="actions"><button data-action="saved" ${!pinned.length ? 'disabled' : ''}>Compare saved runs</button>
       <button data-action="clear">Clear saved</button></div></section>
     <div id="comparisons"></div>`
+  explainFields(view)
   if (comparisons.length) showComparison()
 }
 
@@ -365,6 +369,7 @@ function showComparison(metric = 'latency') {
       ${Object.entries(score).map(([key,[,fmt]])=>`<td>${key === 'memory' && row.summary.memory > row.summary.capacity
           ? `<span class="over-label">${memoryIcon} ${fmt(row.summary.memory)} · over limit</span>` : fmt(row.summary[key])}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
       ${warn(rows.flatMap(r => r.warnings.map(w => r.name + ': ' + w)))}</section>`
+  explainFields($('#comparisons'))
 }
 
 async function sweep(form) {
@@ -460,6 +465,7 @@ function library() {
   }
   $('#filter').oninput = $('#vendor').onchange = $('#order').onchange = update
   update()
+  explainFields(view)
 }
 
 function custom() {
@@ -473,31 +479,9 @@ function custom() {
     <button class="primary run">Analyze device →</button></form>`)
 }
 
-function docs() {
-  view.innerHTML = `<article class="panel docs"><div class="kicker">Methodology</div>
-    <h1>Reading an estimate</h1>
-    <p>LLM Viewer estimates inference costs from tensor shapes and hardware limits. It does not run model weights or measure a serving engine.</p>
-    <h2>Pick a workload</h2>
-    <p><b>Prefill</b> processes the prompt. <b>Decode</b> estimates one step at the given context length. <b>Chat</b> combines prefill and generation. The first output token comes from prefill. Chat estimates later steps at the midpoint of the context range. In Chat, tensor shapes describe prefill, while operator totals cover the full request.</p>
-    <h2>Inspect one block</h2>
-    <p>Open a block in the full network, then select an operator. The graph shows dependencies and the selected operator’s tensor shapes. Bars compare operator times within one block. The timeline groups identical blocks and multiplies their operator times by the repeat count. Its segments show work before overlap, not a measured execution trace.</p>
-    <h2>Read the roofline</h2>
-    <p>Arithmetic intensity is work divided by bytes transferred. The rising line shows the bandwidth ceiling. The flat line shows peak compute. Their intersection is the point where extra bandwidth stops improving ideal throughput. Choose a point to open a network node or inspect an operator inside a block.</p>
-    <h2>Check memory</h2>
-    <p>Memory capacity limits what fits on a device. Traffic measures bytes moved, including repeated reads. They are different quantities. All units use powers of 1,000. Compare estimates against your runtime before provisioning hardware.</p>
-    <h2>Split work across devices</h2>
-    <p>Tensor parallelism (TP) splits tensors. Expert parallelism (EP) distributes experts. Pipeline parallelism (PP) partitions layers. Data parallelism (DP) replicates the model. A zero link rate skips transfer time. Startup delay applies to each collective or pipeline hop. An overlap of 1 hides as much communication as the compute path allows.</p>
-    <h2>Hardware utilization</h2>
-    <p>Enter compute and memory bandwidth as percentages of their respective peaks. For a device that sustains 750 GB/s out of 1,000 GB/s, enter 75 for memory bandwidth.</p>
-    <h2>Choose precision</h2>
-    <p>W4A8KV8 means 4-bit weights, 8-bit activations and an 8-bit cache. At 1.58 bits, storage and traffic use an average of 1.58 bits per value. When weights and activations are both 8 bits or narrower, the estimator uses the first available peak: FP8, INT8, then FP16. Wider formats use FP16. Selecting a width does not imply native kernel support.</p>
-    <h2>Compare and share</h2>
-    <p>Use Compare to sweep one variable or save different configurations side by side. Share copies the current configuration, including any custom device, into a link. Export downloads results for offline analysis.</p>
-    <a href="https://arxiv.org/abs/2402.16363" target="_blank" rel="noopener">Read the LLM Viewer paper ↗</a></article>`
-}
-
 function dialog(title, content) {
   modal.innerHTML = `<div class="spread"><h2 id="modal-title">${title}</h2><button data-action="close" aria-label="Close">×</button></div>${content}`
+  explainFields(modal)
   modal.showModal()
 }
 
@@ -537,6 +521,7 @@ function busy(waiting) {
 }
 
 async function analyze() {
+  hideHelp()
   const signal = begin()
   const hit = reports.peek(config)
   if (hit && hit === report && page === 'analysis' && $('#graph')) {
@@ -568,6 +553,7 @@ function initial() {
 }
 
 function navigate() {
+  hideHelp()
   request?.abort()
   busy(false)
   const [path, fragment] = location.hash.slice(1).split('?')
@@ -600,7 +586,7 @@ function navigate() {
   if (!controls.hidden) {
     configuration()
     analyze()
-  } else if (page === 'docs') docs()
+  } else if (page === 'docs') renderDocs(view)
   else library()
   window.scrollTo(0,0)
 }
