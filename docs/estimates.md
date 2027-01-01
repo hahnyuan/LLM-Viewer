@@ -2,16 +2,16 @@
 
 # Reading a report
 
-## Why Block 4 spends 16.4 ms on routed experts
+## Why Block 4 spends 20.5 ms on routed experts
 
-Run the [RTX 5090 example](../README.md#reproduce-this-run) with 4-bit weights. In **Block 4 → Routed experts**, prefill processes 16,384 tokens together. Each decode step processes just one. That difference changes which hardware limit matters.
+Run the [RTX 5090 example](../README.md#reproduce-this-run) with 4-bit weights, 70% compute and 82% memory bandwidth. The effective rates are 293.44 TFLOP/s and 1,469.44 GB/s. In **Block 4 → Routed experts**, prefill processes 16,384 tokens together. Each decode step processes just one. That difference changes which hardware limit matters.
 
 | Phase | Work ÷ compute rate | Traffic ÷ bandwidth | Time per call | Calls |
 | --- | ---: | ---: | ---: | ---: |
-| Prefill | 1.967 ms | 0.974 ms | **1.967 ms** | 1 |
-| Decode | 0.120 µs | 7.067 µs | **7.067 µs** | 2,047 |
+| Prefill | 2.810 ms | 1.187 ms | **2.810 ms** | 1 |
+| Decode | 0.172 µs | 8.619 µs | **8.619 µs** | 2,047 |
 
-The Roofline model takes the longer time **in each phase**. Prefill hits the compute limit; decode hits the bandwidth limit. Adding the two contributions gives `1.967 ms + 2,047 × 7.067 µs ≈ 16.4 ms`. Taking the maximum only once, after adding up all the work and traffic, would miss the change in bottleneck.
+The Roofline model takes the longer time **in each phase**. Prefill hits the compute limit; decode hits the bandwidth limit. Adding the two contributions gives `2.810 ms + 2,047 × 8.619 µs ≈ 20.5 ms`. Taking the maximum only once, after adding up all the work and traffic, would miss the change in bottleneck.
 
 ![Routed experts on the Roofline chart and a breakdown of the 18.5 GB memory estimate](../figs/qwen4-roofline.png)
 
@@ -27,7 +27,7 @@ The graph shows each block in execution order. The CLI groups identical blocks t
 | `decode` | Generate one token at the specified context length | Batch |
 | `chat` | Prefill, then generate the remaining tokens | Batch × output tokens |
 
-For the whole model, prefill produces the first output token in an estimated 228.3 ms. The viewer estimates the remaining 2,047 steps at a context length of 17,408 tokens and checks the final cache at 18,431. Total latency is about `228.3 ms + 2,047 × 0.8995 ms ≈ 2.07 s`. The API returns seconds and bytes; the viewer uses decimal units.
+For the whole model, prefill produces the first output token in an estimated 320.1 ms. The viewer estimates the remaining 2,047 steps at a context length of 17,408 tokens and checks the final cache at 18,431. Total latency is about `320.1 ms + 2,047 × 1.0969 ms ≈ 2.57 s`. The API returns seconds and bytes; the viewer uses decimal units.
 
 ## Settings and limits
 
@@ -36,7 +36,7 @@ For the whole model, prefill produces the first output token in an estimated 228
 | `w_bits`, `a_bits`, `kv_bits` | Choose 16, 8, 6, 5, 4, 3, 2, 1.58 or 1 bit independently for weights, activations and cached state. For example, `W4A8KV8` means 4-bit weights, 8-bit activations and an 8-bit cache. The 1.58 setting estimates average packed bits per value. |
 | Weight metadata | Below 16 bits, the estimate includes 2 bytes of scale metadata per 128 weights. |
 | Compute ceiling | If both weights and activations are 8 bits or narrower, the estimator uses the first available peak in this order: FP8, INT8, FP16. Wider formats use FP16 throughput. A selected width does not imply hardware support for that format. |
-| `compute_efficiency`, `bandwidth_efficiency` | The API and CLI use fractions of peak, both 1 by default. Under **Hardware utilization**, the viewer uses percentages: enter 75 for an API value of 0.75. |
+| `compute_efficiency`, `bandwidth_efficiency` | The API and CLI use fractions of peak, both 1 by default. Under **Hardware utilization**, the browser defaults to 70% compute and 82% bandwidth. These are assumptions, not measurements. |
 | `flash` | Fused attention omits writes and reads of the full score matrix. This changes traffic and temporary storage, not the dense operation count. |
 | `image_size` | Use `448` for a 448 × 448 image on a vision preset. Zero selects the text backbone alone. The vision estimate covers patches, encoder blocks and projection. |
 | MoE routing | The estimator assumes uniform, independent routing across tokens. More tokens can touch more experts even when each token selects the same number. All local expert weights occupy memory. |

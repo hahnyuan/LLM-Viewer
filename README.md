@@ -4,7 +4,7 @@
 
 LLM Viewer uses a Roofline model to estimate inference latency and memory use. Open a block to see which operators take the most time and whether compute or memory bandwidth limits them. You don’t need a GPU or model weights.
 
-![Qwen4 35B A3B, block 4. Routed experts take an estimated 16.4 ms.](figs/qwen4-block.png)
+![Qwen4 35B A3B, block 4. Routed experts take an estimated 20.5 ms.](figs/qwen4-block.png)
 
 **Qwen4 35B A3B on a 32 GB RTX 5090.** The demo starts with 4-bit weights and 16-bit activations and cache (W4A16KV16). Open **Block 4 → Routed experts** to see the graph above. Switching to 8-bit weights raises the memory estimate from 18.5 GB to 35.8 GB, beyond the card’s capacity.
 
@@ -17,10 +17,11 @@ git clone https://github.com/hahnyuan/LLM-Viewer.git
 cd LLM-Viewer
 python3 -m llm_viewer analyze \
   --model Qwen/Qwen4-35B-A3B --hardware nvidia_RTX5090 \
-  --prompt 16384 --output 2048 --w-bits 4 --csv trace.csv
+  --prompt 16384 --output 2048 --w-bits 4 --csv trace.csv \
+  --compute-efficiency 0.70 --bandwidth-efficiency 0.82
 ```
 
-The command prints a JSON summary and writes one row per operator in each block group to `trace.csv`. [See how the viewer gets 16.4 ms](docs/estimates.md) for the routed experts in Block 4.
+The command prints a JSON summary and writes one row per operator in each block group to `trace.csv`. [See how the viewer gets 20.5 ms](docs/estimates.md) for the routed experts in Block 4.
 
 ## Change the batch size
 
@@ -29,7 +30,10 @@ from llm_viewer import Analyzer
 
 model = Analyzer("Qwen/Qwen4-35B-A3B", "nvidia_RTX5090")
 batches = [1, 4, 8]
-runs = model.sweep("batch", batches, prompt=16384, output=2048, w_bits=4)
+runs = model.sweep(
+    "batch", batches, prompt=16384, output=2048, w_bits=4,
+    compute_efficiency=0.70, bandwidth_efficiency=0.82,
+)
 
 for batch, run in zip(batches, runs):
     s = run["summary"]
@@ -39,18 +43,19 @@ for batch, run in zip(batches, runs):
 
 | Batch size | 1 | 4 | 8 |
 | :--- | ---: | ---: | ---: |
-| First token (ms) | 228 | 913 | 1,826 |
-| Total time (s) | 2.07 | 4.97 | 8.62 |
-| Output tok/s | 990 | 1,647 | 1,900 |
+| First token (ms) | 320 | 1,280 | 2,560 |
+| Total time (s) | 2.57 | 6.23 | 10.85 |
+| Output tok/s | 798 | 1,314 | 1,511 |
 | Peak memory (GB) | 18.49 | 20.47 | 23.11 |
 
-Raising the batch size from 1 to 8 nearly doubles throughput, but the wait for the first token grows from 228 ms to 1.83 s. These are Roofline estimates, not benchmark results.
+The browser assumes 70% of peak compute and 82% of peak memory bandwidth. The examples above use the same assumptions. For the theoretical Roofline limit, set both to 100% in the viewer or omit both efficiency arguments in Python.
 
 ## Reference
 
 | Task | Where to start |
 | --- | --- |
 | Find a preset ID | [Models](https://llm-viewer.com/#models) · [Hardware](https://llm-viewer.com/#hardware) |
+| Look up a setting or metric | [Search Docs](https://llm-viewer.com/#docs) · [Full reference](docs/reference.md) |
 | Read a trace or check assumptions | [How estimates work](docs/estimates.md) |
 | Run the web app or call the HTTP API | [Local setup](frontend/README.md) |
 | Revisit a paper notebook or a 0.4 script | [Legacy guide](docs/legacy-0.4.md) · [Notebooks](examples/) |
