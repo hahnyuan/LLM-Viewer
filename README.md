@@ -6,7 +6,7 @@ LLM Viewer uses a Roofline model to estimate inference latency and memory use. O
 
 ![Qwen4 35B A3B, block 4. Routed experts take an estimated 16.4 ms.](figs/qwen4-block.png)
 
-**Qwen4 35B A3B on a 32 GB RTX 5090.** The default request needs an estimated 35.8 GB with 8-bit weights. Click **Try 4-bit weights** to bring that down to 18.5 GB, then open **Block 4 → Routed experts** to see the graph above.
+**Qwen4 35B A3B on a 32 GB RTX 5090.** The demo starts with 4-bit weights and 16-bit activations and cache (W4A16KV16). Open **Block 4 → Routed experts** to see the graph above. Switching to 8-bit weights raises the memory estimate from 18.5 GB to 35.8 GB, beyond the card’s capacity.
 
 ## Reproduce this run
 

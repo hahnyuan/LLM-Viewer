@@ -7,7 +7,7 @@ const view = $('#view')
 const controls = $('#controls')
 const modal = $('#modal')
 const defaults = {
-  stage: 'chat', batch: 1, prompt: 16384, output: 2048, w_bits: 8, a_bits: 16, kv_bits: 16,
+  stage: 'chat', batch: 1, prompt: 16384, output: 2048, w_bits: 4, a_bits: 16, kv_bits: 16,
   flash: true, tp: 1, ep: 1, pp: 1, dp: 1, link_gbps: 0, link_us: 0, overlap: 0,
   compute_efficiency: 1, bandwidth_efficiency: 1, image_size: 0
 }
