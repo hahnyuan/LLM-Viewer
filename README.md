@@ -6,19 +6,33 @@
 LLM-Viewer visualizes large language model inference and estimates compute,
 memory traffic and latency on different hardware using a Roofline model.
 
-**Maintenance has resumed.** This release prioritizes correctness and
-reproducible local runs. The hosted demo API is currently unavailable.
-Use the [local viewer](#web-usage) or the [CLI](#cli-usage).
+**[Open the viewer](https://llm-viewer.com)** · [Compare runs](https://llm-viewer.com/#compare) · [Browse models](https://llm-viewer.com/#models) · [Methodology](https://llm-viewer.com/#docs)
+
+## 0.5 · Offline analysis
+
+The viewer reads 58 architecture presets without downloading weights. The AA label marks 13 open-weight releases identified in the [Artificial Analysis homepage](https://artificialanalysis.ai/) snapshot of January 1, 2027. It identifies the source of the selection, not a benchmark score or a license. Open a model’s source link to inspect its configuration.
+
+```bash
+# From the repository root with Python 3.11+
+python3 -m llm_viewer models
+python3 -m llm_viewer hardware
+python3 -m llm_viewer analyze --model Qwen/Qwen4-35B-A3B --hardware nvidia_H100_SXM --prompt 2048 --output 128 --w-bits 8 --csv trace.csv
+```
+
+```python
+from llm_viewer import Analyzer
+
+model = Analyzer("Qwen/Qwen4-35B-A3B", "nvidia_H100_SXM")
+for result in model.sweep("batch", [1, 4, 8], prompt=2048, output=128):
+    print(result["summary"]["throughput"])
+```
+
+Use a preset ID or a local configuration file. The Python report and CLI `--full` JSON group matching layers and list their positions. Operations and traffic describe one rank per stage, summed along the pipeline. Memory assumes even placement; capacity limits exclude allocator overhead and unmodeled workspace. The context limit holds workspace fixed and searches for the longest cache that fits. Compare the estimates with measurements before sizing a deployment.
+
+The model is analytical. It assumes uniform expert routing, an average decode context, and two scale bytes per 128 low-bit weights. Image size enables a square-patch vision estimate; zero models the text backbone alone. Published counts may include components outside the estimate, such as auxiliary predictors, audio encoders and n-gram tables. Accelerator figures are dense peaks or documented approximations, not measured rates.
 
 We invite you to read our paper [LLM Inference Unveiled: Survey and Roofline Model Insights](https://arxiv.org/pdf/2402.16363.pdf).
 In this paper, we provide a comprehensive analysis of the latest advancements in efficient LLM inference using LLM-Viewer. 
-
-Longer-term ideas:
-- Show shape of tensors.
-- Pre-process and post-process for non-transformer layers.
-- Show the whole network.
-- Expand hardware platform compatibility and allow manual configuration of hardware parameters.
-- Increase support for more LLMs and enable manual configuration of model graphs.
 
 ## Workflow
 
@@ -36,29 +50,14 @@ As shown in the Figure, the workflow consists of the following steps:
 
 ## Web Usage
 
-From a checkout, install Python dependencies as below. In one terminal:
+For local use, start the API from the repository root. In a second terminal, follow the [web client instructions](frontend/README.md). The API accepts JSON at `POST /api/analyze` and lists presets at `GET /api/catalog`. The legacy endpoints remain available.
 
 ```bash
-python3 -m pip install -r requirements.txt
-python3 backend_app.py --local
+python3 -m pip install -r deploy/requirements.txt
+LLM_VIEWER_OFFLINE=1 python3 viewer_api.py
 ```
 
-In another terminal with Node.js and npm installed:
-
-```bash
-cd frontend
-npm ci
-npm run dev
-```
-
-Open the localhost URL printed by Vite. The local viewer selects
-`127.0.0.1:5000` and public OPT-125M by default. The first analysis fetches
-model metadata from Hugging Face. Click a node for its estimated costs.
-If port 5000 is occupied (e.g. by AirPlay on macOS), start the API with
-`python3 backend_app.py --local --port 5050` and choose `127.0.0.1:5050`
-from the Server menu.
-
-## CLI Usage
+## Legacy CLI (0.4 compatibility)
 
 Clone the LLM-Viewer repository from GitHub: 
 ```git clone https://github.com/hahnyuan/LLM-Viewer.git   ```
