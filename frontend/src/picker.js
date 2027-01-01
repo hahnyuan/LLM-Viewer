@@ -10,10 +10,21 @@ export function pickerField(key, label, value) {
 
 const normalize = text => text.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '')
 
-export function segmentFilters() {
-  return `<div class="segments" role="group" aria-label="Device class">
-    ${['', 'Consumer', 'Server', 'Workstation', 'Edge'].map(segment =>
-      `<button type="button" data-segment="${segment}" aria-pressed="${!segment}">${segment || 'All'}</button>`).join('')}
+const modelSizes = ['<10B', '10–100B', '100B–1T', '>1T']
+
+export function segmentOf(item) {
+  if (item.params == null) return item.segment
+  if (item.params < 10e9) return modelSizes[0]
+  if (item.params < 100e9) return modelSizes[1]
+  if (item.params <= 1e12) return modelSizes[2]
+  return modelSizes[3]
+}
+
+export function segmentFilters(isModel) {
+  const options = isModel ? modelSizes : ['Consumer', 'Server', 'Workstation', 'Edge']
+  return `<div class="segments" role="group" aria-label="${isModel ? 'Total parameters' : 'Device class'}">
+    ${['', ...options].map(segment =>
+      `<button type="button" data-segment="${html(segment)}" aria-pressed="${!segment}">${html(segment || 'All')}</button>`).join('')}
   </div>`
 }
 
@@ -22,7 +33,7 @@ export function filterPresets(items, vendor, query, segment = '') {
   const text = capacity ? query.replace(capacity[0], '') : query
   const words = text.trim().split(/\s+/).map(normalize)
   return items.filter(item => {
-    if (segment && item.segment !== segment) return false
+    if (segment && segmentOf(item) !== segment) return false
     if (capacity && Number(item.memory_gb) !== Number(capacity[1])) return false
     if (vendor && (item.vendor || 'Custom') !== vendor) return false
     const fields = [item.name, item.id, item.vendor, item.family, item.segment, item.released, ...(item.kinds || [])]
@@ -63,7 +74,7 @@ export function openPicker({key, items, selected, onPick}) {
       <div class="picker-search">${searchIcon}
         <input type="search" autofocus autocomplete="off" aria-label="${prompt}" placeholder="${prompt}">
       </div>
-      ${isModel ? '' : segmentFilters()}
+      ${segmentFilters(isModel)}
     </div>
     <div class="picker-body">
       <div class="vendors" role="group" aria-label="Filter by vendor">
@@ -103,7 +114,7 @@ export function openPicker({key, items, selected, onPick}) {
     for (const button of dialog.querySelectorAll('[data-segment]')) {
       button.setAttribute('aria-pressed', String(button.dataset.segment === segment))
     }
-    const available = new Set(items.filter(d => !segment || d.segment === segment).map(d => d.vendor || 'Custom'))
+    const available = new Set(items.filter(d => !segment || segmentOf(d) === segment).map(d => d.vendor || 'Custom'))
     if (!available.has(vendor)) vendor = ''
     for (const button of vendorButtons) {
       button.hidden = !!button.dataset.vendor && !available.has(button.dataset.vendor)

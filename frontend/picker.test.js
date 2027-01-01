@@ -24,3 +24,14 @@ test('Filter devices by class and exact memory without matching larger capacitie
   assert.equal(filterPresets(devices, 'Intel', 'Max 1550', 'Server').length, 1)
   assert.equal(filterPresets(devices, 'Intel', 'Arc', 'Server').length, 0)
 })
+
+
+test('Group models by total parameters, not active parameters', () => {
+  const sizes = ['<10B', '10–100B', '100B–1T', '>1T']
+  const items = [9e9, 10e9, 99e9, 100e9, 1e12, 1.01e12].map(params => ({
+    params, active_params: 1e9, name: 'Mixture', vendor: 'Example'
+  }))
+  const bySize = sizes.map(size => filterPresets(items, 'Example', 'mix', size))
+  assert.deepEqual(bySize.map(items => items.length), [1, 2, 2, 1])
+  assert.deepEqual(bySize.flat(), items)
+})

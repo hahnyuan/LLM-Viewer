@@ -1,7 +1,7 @@
 import { html, bytes, time, number, network, networkBlocks, graph, operatorDetails, operators, memory, memoryAdvice, memoryIcon, precisionCode, roofline, timeline } from './charts.js'
 
 import {explainFields, hideHelp, renderDocs} from './help.js'
-import {openPicker, pickerField, segmentFilters, filterPresets} from './picker.js'
+import {openPicker, pickerField, segmentFilters, segmentOf, filterPresets} from './picker.js'
 import {reportCache} from './reports.js'
 
 const $ = selector => document.querySelector(selector)
@@ -448,7 +448,7 @@ function library() {
   view.innerHTML = `<div class="spread title"><h1>${title} <small id="results-count" aria-live="polite"></small></h1>
     ${hw ? '<button class="primary" data-action="custom">+ Custom device</button>' : ''}</div>
     <section class="panel">
-    ${hw ? segmentFilters() : ''}
+    ${segmentFilters(!hw)}
     <div class="head library-controls">
       <input type="search" id="filter" placeholder="Find ${title.toLowerCase()}…" aria-label="Filter ${title}">
       <select id="vendor" aria-label="Vendor"><option value="">All vendors</option></select>
@@ -459,7 +459,7 @@ function library() {
     </table></div>
     <p id="no-matches" class="caption" hidden>No matches. Change the vendor or search term.</p>
     <p class="caption">${hw ? 'Dates show public announcements. * Estimated FP16: Apple GPU vector rates exclude the Neural Engine; Arc and Max use XMX matrix rates. Unified memory is shared with the OS.' :
-      'Parameter counts describe the configured architecture. Active counts depend on expert routing.'}</p></section>`
+      'Size filters use total parameters, including all experts. The 100B–1T group includes both endpoints.'}</p></section>`
 
   function update() {
     const query = $('#filter').value.trim().toLowerCase()
@@ -481,7 +481,7 @@ function library() {
     $('#no-matches').hidden = count > 0
   }
   function updateVendors() {
-    const vendors = [...byVendor(items.filter(item => !segment || item.segment === segment)).keys()]
+    const vendors = [...byVendor(items.filter(item => !segment || segmentOf(item) === segment)).keys()]
     $('#vendor').innerHTML = '<option value="">All vendors</option>' + options(vendors, $('#vendor').value)
   }
   updateVendors()
