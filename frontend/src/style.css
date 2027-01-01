@@ -547,3 +547,11 @@ body:has(.picker[open]) { overflow:hidden }
   }
   .versions button { min-height:32px }
 }
+
+.layout-facts {
+  display:flex; align-items:center; flex-wrap:wrap; gap:8px 22px;
+  font-size:13px; color:var(--sub); padding:0 4px
+}
+.layout-facts b { color:var(--text) }
+.layout-facts [data-help] { cursor:help; text-decoration:underline dotted var(--edge); text-underline-offset:4px }
+.layout-facts a { margin-left:auto }

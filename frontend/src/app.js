@@ -222,6 +222,7 @@ function analysis() {
   const advice = memoryAdvice(s, config)
   blocks = networkBlocks(layers)
   const c = config
+  const hasExperts = layers.some(group => group.ops.some(op => op.name === 'Routed experts'))
   const stage = {chat:'Generation', prefill:'Prefill', decode:'Decode'}[c.stage]
   view.innerHTML = `<div class="spread title">
     <div><div class="kicker">${html(device(c).name)} · ${stage} · Estimated</div>
@@ -238,6 +239,14 @@ function analysis() {
         : metric('memory', 'stack', 'Peak memory', bytes(s.memory), `Per device · ${bytes(s.capacity)} total`)}
       ${metric('gpus', 'chip', 'Devices', s.gpus, `Capacity floor · ${s.min_gpus ?? '—'}`)}
     </div>
+    ${hasExperts || c.pp > 1 ? `<div class="layout-facts">
+      <span>TP ${c.tp} × PP ${c.pp} × DP ${c.dp} = <b>${s.gpus} ${s.gpus === 1 ? 'device' : 'devices'}</b></span>
+      ${hasExperts ? `<span data-help="ep">EP <b>${c.ep}</b></span>
+        <span data-help="expert_tp">Expert TP <b>${s.expert_tp}</b></span>
+        <span data-help="expert_dp">Expert DP <b>${s.expert_dp}</b></span>` : ''}
+      ${c.pp > 1 ? `<span data-help="peak_stage">Peak stage <b>${s.peak_stage} / ${c.pp}</b></span>` : ''}
+      <a href="#docs?parallelism">Parallelism guide →</a>
+    </div>` : ''}
     <section id="graph" class="panel">
       <div class="head">
       <div class="graph-title"><h2 data-help="layer">Computation graph</h2><small id="graph-hint"></small></div>
@@ -655,7 +664,7 @@ function navigate() {
   busy(false)
   const [path, fragment] = location.hash.slice(1).split('?')
   page = ['compare','hardware','models','docs'].includes(path) ? path : 'analysis'
-  if (fragment) {
+  if (page !== 'docs' && fragment) {
     try {
       const shared = JSON.parse(decodeURIComponent(fragment))
       const next = initial()
@@ -686,6 +695,10 @@ function navigate() {
   } else if (page === 'docs') renderDocs(view)
   else library()
   window.scrollTo(0,0)
+  if (page === 'docs' && fragment === 'parallelism') {
+    const section = $('[data-term="tp"]')?.closest('section')
+    section?.scrollIntoView()
+  }
 }
 
 function openAnalysis() {
