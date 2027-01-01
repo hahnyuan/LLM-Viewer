@@ -13,7 +13,7 @@ const defaults = {
 }
 const precisionPresets = new Map([
   [16,16,16], [8,16,16], [8,8,16], [8,8,8], [6,8,8],
-  [4,16,16], [4,16,8], [4,8,8], [4,8,4], [4,4,4], [3,8,8], [2,8,8]
+  [4,16,16], [4,16,8], [4,8,8], [4,8,4], [4,4,4], [3,8,8], [2,8,8], [1.58,8,8]
 ].map(([w_bits, a_bits, kv_bits]) => {
   const widths = {w_bits, a_bits, kv_bits}
   return [precisionCode(widths), widths]
@@ -97,12 +97,18 @@ function chooser(key, label, items, current) {
   return `<label>${label}<select name="${key}">${markup}</select></label>`
 }
 
-function configuration() {
+const utilization = {
+  compute_efficiency: 'Compute (% of peak)',
+  bandwidth_efficiency: 'Memory bandwidth (% of peak)'
+}
+
+function configuration(resetPanels = false) {
   const c = config, hw = device(c)
   const custom = typeof c.hardware === 'object'
   const bits = catalog.bit_widths
   const code = precisionCode(c)
-  const advanced = $('#advanced')?.open ?? false
+  const parallelOpen = resetPanels || ($('#parallelism')?.open ?? true)
+  const utilizationOpen = !resetPanels && $('#utilization')?.open
   const open = $('#drawer')?.open ?? desktop.matches
   controls.innerHTML = `<details id="drawer" ${open ? 'open' : ''}>
     <summary>${icon('tune')} Configuration</summary>
@@ -135,13 +141,15 @@ function configuration() {
         </div>
         <label class="switch">FlashAttention<input type="checkbox" name="flash" ${c.flash ? 'checked' : ''}></label>
       </fieldset>
-      <details id="advanced" ${advanced ? 'open' : ''}><summary>Parallelism & efficiency</summary>
+      <details id="parallelism" ${parallelOpen ? 'open' : ''}><summary>Parallelism</summary>
         <div class="row">${['tp','ep','pp','dp'].map(k => field(k, k.toUpperCase(), c[k], 1, 1024)).join('')}</div>
         <div class="row">${field('link_gbps','Link (GB/s)', c.link_gbps, 0, 1e7, 'any')}
           ${field('link_us','Startup (µs)', c.link_us, 0, 1e7, 'any')}</div>
         ${field('overlap','Compute / link overlap (0–1)',c.overlap,0,1,'any')}
-        <div class="row">${field('compute_efficiency', 'Compute ratio', c.compute_efficiency, 1e-6, 1, 'any')}
-          ${field('bandwidth_efficiency','Memory ratio', c.bandwidth_efficiency, 1e-6, 1, 'any')}</div>
+      </details>
+      <details id="utilization" ${utilizationOpen ? 'open' : ''}><summary>Hardware utilization</summary>
+        ${Object.entries(utilization).map(([key, label]) =>
+          field(key, label, Number((100 * c[key]).toPrecision(12)), 0.0001, 100, 'any')).join('')}
       </details>
       <button class="primary run">Run analysis →</button>
     </form>
@@ -153,7 +161,10 @@ function readSettings() {
   if (!form?.reportValidity()) return false
   const data = new FormData(form)
   for (const key of Object.keys(defaults)) {
-    if (data.has(key)) config[key] = key === 'stage' ? data.get(key) : Number(data.get(key))
+    if (!data.has(key)) continue
+    const value = data.get(key)
+    if (Object.hasOwn(utilization, key)) config[key] = Number(value) / 100
+    else config[key] = key === 'stage' ? value : Number(value)
   }
   config.flash = data.has('flash')
   config.model = data.get('model')
@@ -241,7 +252,7 @@ function analysis() {
         Traffic:bytes(s.traffic), 'Max batch':s.max_batch ?? '—', 'Max context':s.max_context?.toLocaleString('en-US') ?? '—'}).map(([k,v]) =>
          `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}
     </dl></section>
-    <footer>Roofline estimates depend on peak rates and efficiency settings. <a href="#docs">Read assumptions →</a></footer>`
+    <footer>Estimates use peak rates scaled by your utilization settings. <a href="#docs">Read assumptions →</a></footer>`
   chooseLayer(-1)
 }
 
@@ -367,8 +378,13 @@ async function sweep(form) {
   const output = $('#comparisons')
   request?.abort()
   comparisons = []
-  if (!values.length || values.length > 16 || (!hw && values.some(n=>!Number.isInteger(n) || n < 1))) {
-    output.innerHTML = warn(['Choose up to 16 devices or enter up to 16 positive integers.'])
+  const precision = sweepKey.endsWith('_bits')
+  if (precision && values.some(n => !catalog.bit_widths.includes(n))) {
+    output.innerHTML = warn(['Choose from these bit widths: ' + catalog.bit_widths.join(', ')])
+    return
+  }
+  if (!values.length || values.length > 16 || (!hw && !precision && values.some(n=>!Number.isInteger(n) || n < 1))) {
+    output.innerHTML = warn(['Choose up to 16 devices or enter up to 16 valid values.'])
     return
   }
   const signal = begin()
@@ -477,9 +493,11 @@ function docs() {
     <h2>Check memory</h2>
     <p>Memory capacity limits what fits on a device. Traffic measures bytes moved, including repeated reads. They are different quantities. All units use powers of 1,000. Compare estimates against your runtime before provisioning hardware.</p>
     <h2>Split work across devices</h2>
-    <p>Tensor parallelism (TP) splits tensors. Expert parallelism (EP) distributes experts. Pipeline parallelism (PP) partitions layers. Data parallelism (DP) replicates the model. A zero link rate omits transfer time. Set startup latency per collective in microseconds. An overlap of 1 hides as much communication as the compute path allows. Use measured compute and memory efficiency ratios where available.</p>
+    <p>Tensor parallelism (TP) splits tensors. Expert parallelism (EP) distributes experts. Pipeline parallelism (PP) partitions layers. Data parallelism (DP) replicates the model. A zero link rate skips transfer time. Startup delay applies to each collective or pipeline hop. An overlap of 1 hides as much communication as the compute path allows.</p>
+    <h2>Hardware utilization</h2>
+    <p>Enter compute and memory bandwidth as percentages of their respective peaks. For a device that sustains 750 GB/s out of 1,000 GB/s, enter 75 for memory bandwidth.</p>
     <h2>Choose precision</h2>
-    <p>W4A8KV8 means 4-bit weights, 8-bit activations and an 8-bit cache. Each field accepts 1–16 bits or 32 bits. These widths model packed data, not the availability of a specific kernel. When weights and activations are both at most 8 bits, the compute ceiling uses the FP8 rate if available, then INT8. Otherwise the estimate uses the FP16 rate.</p>
+    <p>W4A8KV8 means 4-bit weights, 8-bit activations and an 8-bit cache. At 1.58 bits, storage and traffic use an average of 1.58 bits per value. When weights and activations are both 8 bits or narrower, the estimator uses the first available peak: FP8, INT8, then FP16. Wider formats use FP16. Selecting a width does not imply native kernel support.</p>
     <h2>Compare and share</h2>
     <p>Use Compare to sweep one variable or save different configurations side by side. Share copies the current configuration, including any custom device, into a link. Export downloads results for offline analysis.</p>
     <a href="https://arxiv.org/abs/2402.16363" target="_blank" rel="noopener">Read the LLM Viewer paper ↗</a></article>`
@@ -554,6 +572,9 @@ function navigate() {
       if (Object.hasOwn(catalog.hardware_aliases || {}, next.hardware)) {
         next.hardware = catalog.hardware_aliases[next.hardware]
       }
+      for (const key of ['w_bits', 'a_bits', 'kv_bits']) {
+        if (!catalog.bit_widths.includes(next[key])) throw new Error('Unsupported precision')
+      }
       if (shared.hardware?.id === 'custom' && typeof shared.hardware.name === 'string') next.hardware = shared.hardware
       if (!model(next) || !device(next) || !['chat','prefill','decode'].includes(next.stage)) throw new Error()
       config = next
@@ -592,7 +613,7 @@ async function action(name) {
       }
       break
     }
-    case 'reset': config = initial(); configuration(); analyze(); break
+    case 'reset': config = initial(); configuration(true); analyze(); break
     case 'custom': custom(); break
     case 'save':
       request?.abort()
@@ -690,7 +711,8 @@ document.addEventListener('change', e => {
     comparisons = []
     sweepKey = el.value
     sweepValues = { prompt:'128, 512, 2048, 8192', output:'16, 64, 128, 256',
-      w_bits:'3, 4, 6, 8, 16', a_bits:'4, 6, 8, 16', kv_bits:'2, 4, 6, 8, 16', tp:'1, 2, 4, 8' }[sweepKey] || '1, 2, 4, 8, 16, 32'
+      w_bits:catalog.bit_widths.join(', '), a_bits:catalog.bit_widths.join(', '),
+      kv_bits:catalog.bit_widths.join(', '), tp:'1, 2, 4, 8' }[sweepKey] || '1, 2, 4, 8, 16, 32'
     compare()
   }
   if (el.form?.id === 'settings' && readSettings()) {
