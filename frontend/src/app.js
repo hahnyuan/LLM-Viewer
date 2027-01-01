@@ -1,7 +1,7 @@
 import { html, bytes, time, number, network, networkBlocks, graph, operatorDetails, operators, memory, memoryAdvice, memoryIcon, precisionCode, roofline, timeline } from './charts.js'
 
 import {explainFields, hideHelp, renderDocs} from './help.js'
-import {openPicker, pickerField, segmentFilters, segmentOf, filterPresets} from './picker.js'
+import {openPicker, pickerField, segmentFilters, segmentOf, filterPresets, groupVariants, seriesKey} from './picker.js'
 import {reportCache} from './reports.js'
 
 const $ = selector => document.querySelector(selector)
@@ -424,14 +424,45 @@ async function sweep(form) {
   }
 }
 
-function libraryRow(item, hw) {
+function deviceSources(item) {
+  const sources = new Map()
+  for (const [label, url] of [
+    ['Specifications', item.source], ['Release date', item.release_source],
+    ['Date evidence', item.date_evidence], ['Compute estimate', item.estimate_source],
+    ['Memory bandwidth', item.bandwidth_source], ['Board specifications', item.board_source],
+    ['Interconnect', item.link_source]
+  ]) {
+    if (!url?.startsWith('https://')) continue
+    if (!sources.has(url)) sources.set(url, [])
+    sources.get(url).push(label)
+  }
+  const notes = [item.compute_note, item.date_note]
+  if (item.date_evidence && !sources.has(item.date_evidence)) notes.push(item.date_evidence)
+  dialog('Specifications & sources', `<div class="device-sources">
+    <h3>${html(item.name)}</h3><small>${html(item.id)} · ${html(item.released)}</small>
+    ${item.source_kind ? `<b>${html(item.source_kind)}</b>` : ''}
+    ${notes.filter(Boolean).map(note => `<p>${html(note)}</p>`).join('')}
+    ${[...sources].map(([url, labels]) =>
+      `<a href="${html(url)}" title="${html(url)}" target="_blank" rel="noopener">${html(labels.join(' · '))}
+        <small>${html(new URL(url).hostname)} ↗</small></a>`).join('')}
+  </div>`)
+}
+
+function libraryRow(item, hw, variants) {
   const fields = hw ? [item.memory_gb + ' GB', item.bandwidth_gbps + ' GB/s', item.fp16_tflops + (item.fp16_kind?.startsWith('estimated') ? ' *' : ''),
     item.fp8_tflops || '—', item.int8_tops || '—', item.link_gbps ? item.link_gbps + ' GB/s' : '—'] :
     [item.family, params(item.params), params(item.active_params), item.hidden, item.layers, item.vision ? 'Text + image' : 'Text']
   const releaseSource = item.release_source || item.source
   const date = `<time datetime="${html(item.released)}">${html(item.released)}</time>`
-  return `<tr><td><b>${html(item.name)}</b>${item.aa ? ' <span class="badge" title="Artificial Analysis">AA</span>' : ''}
-    <small>${html(item.id)}${item.source?.startsWith('https://') ? ` · <a href="${html(item.source)}" target="_blank" rel="noopener">Source ↗</a>` : ''}</small>
+  const versions = variants.length > 1 ? `<div class="versions" role="group" aria-label="${html(item.series)} versions">
+    ${variants.map(v => `<button data-variant="${html(v.id)}" aria-pressed="${v === item}">${html(v.variant)}</button>`).join('')}
+  </div>` : ''
+  const source = hw ? `<button class="show-sources" data-sources="${html(item.id)}"
+    aria-haspopup="dialog" aria-label="Sources for ${html(item.name)}">Sources</button>` :
+    item.source?.startsWith('https://') ? `<a href="${html(item.source)}" target="_blank" rel="noopener">Source ↗</a>` : ''
+  return `<tr><td><b>${html(item.series || item.name)}</b>${item.aa ? ' <span class="badge" title="Artificial Analysis">AA</span>' : ''}
+    ${versions || (item.variant ? `<small>${html(item.variant)}</small>` : '')}
+    <small>${html(item.id)}${source ? ' · ' + source : ''}</small>
     <small>${hw ? html(item.segment + (item.unified ? ' · Unified memory' : '')) : html(item.kinds.join(' · '))}</small></td>
     <td>${releaseSource?.startsWith('https://') ? `<a href="${html(releaseSource)}" target="_blank" rel="noopener" title="Release source">${date}</a>` : date}</td>
     ${fields.map(value => `<td>${html(value)}</td>`).join('')}
@@ -443,6 +474,10 @@ function library() {
   const title = hw ? 'Hardware' : 'Models'
   const items = hw ? catalog.hardware : catalog.models
   let segment = ''
+  const selected = new Map()
+  const current = hw && byId(items, config.hardware)
+  if (current?.series) selected.set(seriesKey(current), current.id)
+  const total = groupVariants(items).length
   const columns = hw ? ['Device','Announced','Memory','Bandwidth','FP16 TFLOP/s','FP8 TFLOP/s','INT8 TOP/s','Link'] :
     ['Model','Released','Family','Parameters','Active','Hidden','Layers','Input']
   view.innerHTML = `<div class="spread title"><h1>${title} <small id="results-count" aria-live="polite"></small></h1>
@@ -458,33 +493,62 @@ function library() {
       <thead><tr>${columns.map(x => `<th scope="col">${x}</th>`).join('')}<th></th></tr></thead>
     </table></div>
     <p id="no-matches" class="caption" hidden>No matches. Change the vendor or search term.</p>
-    <p class="caption">${hw ? 'Dates show public announcements. * Estimated FP16: Apple GPU vector rates exclude the Neural Engine; Arc and Max use XMX matrix rates. Unified memory is shared with the OS.' :
+    <p class="caption" id="library-note">${hw ? '' :
       'Size filters use total parameters, including all experts. The 100B–1T group includes both endpoints.'}</p></section>`
 
   function update() {
     const query = $('#filter').value.trim().toLowerCase()
     const vendor = $('#vendor').value
-    const groups = byVendor(filterPresets(items, vendor, query, segment))
+    const results = filterPresets(items, vendor, query, segment)
+    const groups = byVendor(results)
     const table = $('.library')
     let count = 0
     let body = ''
     for (const [name, matches] of groups) {
       if ($('#order').value === 'old') matches.sort((a,b) => a.released.localeCompare(b.released))
-      count += matches.length
+      const displayed = group => byId(group, selected.get(seriesKey(group[0]))) || group[0]
+      const direction = $('#order').value === 'old' ? 1 : -1
+      const rows = groupVariants(matches).sort((a, b) =>
+        direction * displayed(a).released.localeCompare(displayed(b).released))
+      count += rows.length
       body += `<tbody><tr class="vendor"><th scope="rowgroup" colspan="${columns.length + 1}">
-        <span>${html(name)} <em>${matches.length}</em></span></th></tr>
-        ${matches.map(item => libraryRow(item, hw)).join('')}</tbody>`
+        <span>${html(name)} <em>${rows.length}</em></span></th></tr>
+        ${rows.map(group => {
+          const item = displayed(group)
+          return libraryRow(item, hw, group)
+        }).join('')}</tbody>`
     }
     table.querySelectorAll('tbody').forEach(group => group.remove())
     table.insertAdjacentHTML('beforeend', body)
-    $('#results-count').textContent = count === items.length ? count : count + ' / ' + items.length
+    const rowCount = count === total ? count : count + ' / ' + total
+    $('#results-count').textContent = hw ? `${rowCount} rows · ${results.length} ${results.length === 1 ? 'profile' : 'profiles'}` : rowCount
     $('#no-matches').hidden = count > 0
+    if (hw) {
+      const note = $('#library-note')
+      note.hidden = !count
+      note.textContent = [
+        count < results.length ? 'Choose a version to see its specifications.' : '',
+        results.some(item => item.fp16_kind?.startsWith('estimated')) ? '* Estimated FP16 rate.' : '',
+        'Open Sources for specifications and calculation notes.'
+      ].filter(Boolean).join(' ')
+    }
   }
   function updateVendors() {
     const vendors = [...byVendor(items.filter(item => !segment || segmentOf(item) === segment)).keys()]
     $('#vendor').innerHTML = '<option value="">All vendors</option>' + options(vendors, $('#vendor').value)
   }
   updateVendors()
+  if (hw) $('.library').onclick = event => {
+    const button = event.target.closest('button')
+    if (!button) return
+    if (button.dataset.sources) deviceSources(byId(items, button.dataset.sources))
+    if (button.dataset.variant) {
+      const item = byId(items, button.dataset.variant)
+      selected.set(seriesKey(item), item.id)
+      update()
+      view.querySelector(`[data-variant="${CSS.escape(item.id)}"]`).focus({preventScroll:true})
+    }
+  }
   for (const button of view.querySelectorAll('[data-segment]')) {
     button.onclick = () => {
       segment = button.dataset.segment

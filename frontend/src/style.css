@@ -509,3 +509,41 @@ body:has(.picker[open]) { overflow:hidden }
   .picker-foot { gap:7px; padding-inline:9px }
   .picker-foot button { padding-inline:8px }
 }
+
+/* Each series has one heading. Its individual options remain keyboard targets. */
+.family-row { padding:13px 20px; border-bottom:1px solid var(--line) }
+.family-title { display:flex; align-items:baseline; gap:10px; margin-bottom:9px }
+.family-title b { font-weight:600 }
+.family-options { display:grid; grid-template-columns:repeat(auto-fit,minmax(166px,1fr)); gap:8px }
+.variant-choice {
+  padding:9px 11px; text-align:left; white-space:normal; justify-content:space-between
+}
+.variant-choice small { margin-top:2px; font-size:11px; font-weight:450 }
+.variant-choice[aria-pressed=true] { border-color:var(--accent) }
+.variant-choice[aria-pressed=true] .square { color:var(--panel); background:var(--accent) }
+.versions { display:flex; flex-wrap:wrap; gap:5px; margin:8px 0; max-width:395px }
+.versions button {
+  padding:6px 8px; font-size:12px; line-height:1.35; color:var(--sub);
+  border:1px solid var(--edge); border-radius:6px; white-space:normal; text-align:left
+}
+.versions button:hover { border-color:var(--accent); text-decoration:none }
+.versions button[aria-pressed=true] { background:var(--tint); color:var(--accent); border-color:var(--accent) }
+.library .show-sources { color:var(--accent); font:inherit }
+.device-sources { overflow-wrap:anywhere }
+.device-sources h3 { color:var(--text); font-size:16px }
+.device-sources small { margin:4px 0 16px }
+.device-sources p { margin:9px 0 16px }
+.device-sources a {
+  display:flex; align-items:baseline; justify-content:space-between; gap:6px 14px;
+  flex-wrap:wrap; padding:12px 0; border-top:1px solid var(--line); font-weight:550
+}
+.device-sources a small { margin:0; color:var(--accent); font-weight:400 }
+@media (max-width:680px) {
+  .family-row { padding:12px 14px }
+  .family-options { grid-template-columns:minmax(0,1fr); gap:6px }
+  .variant-choice { min-height:40px; padding:7px 9px }
+  .variant-choice span:first-child {
+    display:flex; align-items:baseline; justify-content:space-between; flex:1; gap:4px 10px; flex-wrap:wrap
+  }
+  .versions button { min-height:32px }
+}

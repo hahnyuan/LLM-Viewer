@@ -36,11 +36,41 @@ export function filterPresets(items, vendor, query, segment = '') {
     if (segment && segmentOf(item) !== segment) return false
     if (capacity && Number(item.memory_gb) !== Number(capacity[1])) return false
     if (vendor && (item.vendor || 'Custom') !== vendor) return false
-    const fields = [item.name, item.id, item.vendor, item.family, item.segment, item.released, ...(item.kinds || [])]
+    const fields = [item.name, item.id, item.vendor, item.family, item.series, item.variant,
+      item.segment, item.released, ...(item.kinds || [])]
     if (item.memory_gb) fields.push(item.memory_gb + ' GB')
     const haystack = fields.filter(Boolean).map(normalize)
     return words.every(word => haystack.some(text => text.includes(word)))
   })
+}
+
+// Filter individual SKUs first. Only a declared series within one vendor can
+// group rows; models and standalone devices keep their original positions.
+export function seriesKey(item) {
+  return item.series && item.variant ? JSON.stringify([item.vendor, item.series]) : item
+}
+
+export function groupVariants(items) {
+  const groups = new Map()
+  for (const item of items) {
+    const key = seriesKey(item)
+    if (!groups.has(key)) groups.set(key, [])
+    groups.get(key).push(item)
+  }
+  return [...groups.values()]
+}
+
+function familyRow(items, multiple) {
+  const {series, vendor, segment} = items[0]
+  return `<div class="family-row" role="group" aria-label="${html(series)}">
+    <div class="family-title"><b>${html(series)}</b><small>${html(vendor)} · ${html(segment)}</small></div>
+    <div class="family-options">${items.map(item => `
+      <button type="button" class="variant-choice" data-id="${html(item.id)}" title="${html(item.name)}"
+        aria-label="${html(series)} · ${html(item.variant)}">
+        <span>${html(item.variant)}<small>${item.variant.includes('GB') ? '' : item.memory_gb + ' GB · '}${item.bandwidth_gbps} GB/s</small></span>
+        <span class="pick-check${multiple ? ' square' : ''}" aria-hidden="true"></span>
+      </button>`).join('')}</div>
+  </div>`
 }
 
 function row(item, isModel, checked, multiple) {
@@ -121,10 +151,13 @@ export function openPicker({key, items, selected, onPick}) {
       button.setAttribute('aria-pressed', String(button.dataset.vendor === vendor))
     }
     const matches = filterPresets(items, vendor, search.value, segment)
-    choices.innerHTML = matches.map(item => row(item, isModel, draft.has(item.id), multiple)).join('') ||
+    choices.innerHTML = groupVariants(matches).map(group => {
+      const item = group[0]
+      return item.variant ? familyRow(group, multiple) : row(item, isModel, draft.has(item.id), multiple)
+    }).join('') ||
       '<div class="picker-empty">No matches. Try another name or vendor.<button class="link reset-search">Clear filters</button></div>'
     choices.scrollTop = 0
-    status.textContent = `${matches.length} of ${items.length} ${isModel ? 'models' : 'devices'}`
+    status.textContent = `${matches.length} of ${items.length} ${isModel ? 'models' : 'profiles'}`
     updateSelection()
   }
 
@@ -189,4 +222,8 @@ export function openPicker({key, items, selected, onPick}) {
   render()
   document.body.append(dialog)
   dialog.showModal()
+  const active = choices.querySelector('[aria-pressed=true]')
+  if (active && active.getBoundingClientRect().bottom > choices.getBoundingClientRect().bottom) {
+    active.scrollIntoView({block:'center'})
+  }
 }

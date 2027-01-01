@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import test from 'node:test'
-import {filterPresets} from './src/picker.js'
+import {filterPresets, groupVariants} from './src/picker.js'
 
 const catalog = name => JSON.parse(readFileSync(new URL('../' + name + '.json', import.meta.url), 'utf8'))
 const devices = catalog('devices')
@@ -34,4 +34,28 @@ test('Group models by total parameters, not active parameters', () => {
   const bySize = sizes.map(size => filterPresets(items, 'Example', 'mix', size))
   assert.deepEqual(bySize.map(items => items.length), [1, 2, 2, 1])
   assert.deepEqual(bySize.flat(), items)
+})
+
+test('Hardware series keep each profile selectable after a capacity or version search', () => {
+  const search = text => groupVariants(filterPresets(devices, 'NVIDIA', text))
+  const h100 = search('H100')
+  assert.equal(h100.length, 1)
+  assert.deepEqual(new Set(h100[0].map(item => item.id)),
+    new Set(['nvidia_H100_NVL', 'nvidia_H100_SXM', 'nvidia_H100_PCIe']))
+  assert.equal(search('H100 80 GB')[0].length, 2)
+  assert.equal(search('H100 PCIe 80 GB')[0][0].id, 'nvidia_H100_PCIe')
+  assert.equal(search('RTX PRO 6000 300 W')[0][0].id, 'nvidia_RTX_PRO_6000_MaxQ')
+  assert.deepEqual(search('H100 NVL 80 GB'), [])
+})
+
+test('A common label never merges vendors, standalone products or model checkpoints', () => {
+  const entries = [
+    {id:'a', vendor:'One', series:'Max', variant:'16 GB'},
+    {id:'b', vendor:'Two', series:'Max', variant:'8 GB'},
+    {id:'c', vendor:'One', name:'Max'},
+    {id:'d', vendor:'One', series:'Max', variant:'32 GB'},
+    {id:'e', vendor:'One', name:'Max'}
+  ]
+  assert.deepEqual(groupVariants(entries).map(g => g.map(x => x.id)), [['a','d'], ['b'], ['c'], ['e']])
+  assert.equal(groupVariants(models).length, models.length)
 })
