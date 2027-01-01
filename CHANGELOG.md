@@ -1,5 +1,9 @@
 # Changelog
 
+## v0.5.5 · 2027-01-02
+
+Search models and hardware by name or vendor in the new selection dialogs. Filter the 99 device profiles by class and keep selections across filters when comparing devices. The catalog adds 20 Apple GPU configurations, 12 Intel GPU configurations and 8 AMD Radeon cards. The Atlas preset has been removed. The [README](https://github.com/hahnyuan/LLM-Viewer/blob/v0.5.5/README.md) now introduces the browser GUI and the offline CLI separately.
+
 ## v0.5.4 · 2027-01-01
 
 The web viewer starts at 70% of peak compute and 82% of peak memory bandwidth. All settings stay visible, with hardware utilization above parallelism. Hover over a field or search the [75-entry reference](https://llm-viewer.com/#docs). Repeated analyses reuse recent results in the tab, and a sweep sends up to 16 configurations in one request.
