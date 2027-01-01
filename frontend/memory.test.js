@@ -27,7 +27,7 @@ test('Avoid suggesting weight changes that would still exceed capacity', () => {
 
 test('Show the actual three widths in weight, activation and cache order', () => {
   assert.equal(precisionCode({w_bits:4, a_bits:8, kv_bits:8}), 'W4A8KV8')
-  assert.equal(precisionCode({w_bits:3, a_bits:12, kv_bits:5}), 'W3A12KV5')
+  assert.equal(precisionCode({w_bits:1.58, a_bits:6, kv_bits:5}), 'W1.58A6KV5')
 })
 
 test('Suggest a 4-bit cache when it fits exactly', () => {

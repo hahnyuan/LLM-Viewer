@@ -9,7 +9,7 @@ from operators import Trace, shape
 
 
 # Packed widths describe storage and traffic; the hardware profile supplies peak rates.
-BIT_WIDTHS = (*range(1, 17), 32)
+BIT_WIDTHS = (16, 8, 6, 5, 4, 3, 2, 1.58, 1)
 
 DEFAULTS = dict(stage="chat", prompt=2048, output=128, batch=1, flash=True,
                 tp=1, ep=1, pp=1, dp=1, image_size=0, w_bits=16, a_bits=16,
@@ -33,8 +33,8 @@ def settings(request, model):
     if s["stage"] not in ("prefill", "decode", "chat") or type(s["flash"]) is not bool:
         raise ValueError("Check stage and flash settings")
     for k in ("w_bits", "a_bits", "kv_bits"):
-        if type(s[k]) is not int or s[k] not in BIT_WIDTHS:
-            raise ValueError(f"{k} must be an integer from 1 to 16, or 32")
+        if type(s[k]) not in (int, float) or s[k] not in BIT_WIDTHS:
+            raise ValueError(f"{k} must be one of: {', '.join(map(str, BIT_WIDTHS))}")
     tp = s["tp"]
     if s["image_size"] and not model.get("vision"):
         raise ValueError("This model has no vision encoder")
@@ -248,8 +248,6 @@ def analyze(request, model=None):
         warnings.append("Sequence exceeds the configured context window.")
     if gpus > 1 and not s["link_gbps"]:
         warnings.append("Set a link rate to include transfer time.")
-    if s["a_bits"] == 32 or s["w_bits"] == 32:
-        warnings.append("32-bit traffic uses the FP16 compute ceiling.")
     if s["pp"] > 1:
         warnings.append("Pipeline capacity assumes balanced stages and no scheduling bubbles.")
     return dict(summary=dict(total), layers=layers, warnings=warnings,

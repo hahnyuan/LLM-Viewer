@@ -57,18 +57,19 @@ def test_catalog_and_hybrid_capacity():
 
 
 @pytest.mark.parametrize("setting", [dict(batch=0), dict(output=10**9), dict(link_gbps=-1),
-                                      dict(ep=3), dict(a_bits=17), dict(kv_bits=3.5),
+                                      dict(ep=3), dict(a_bits=13), dict(kv_bits=3.5),
+                                      dict(w_bits=32), dict(kv_bits=1.5),
                                       dict(w_bits=True), dict(hardware={"memory_gb": 1})])
 def test_reject_unsupported_request(setting):
     with pytest.raises(ValueError):
         analyze(dict(model="facebook/opt-125m", **setting))
 
 
-def test_packed_widths_scale_each_memory_component_independently():
+def test_packed_widths_scale_weights_activations_and_cache_independently():
     base = dict(model="facebook/opt-125m", prompt=256, stage="prefill")
     reference = analyze(base)["summary"]
     widths = catalog()["bit_widths"]
-    assert widths == [*range(1, 17), 32]
+    assert widths == [16, 8, 6, 5, 4, 3, 2, 1.58, 1]
     for bits in widths:
         for field, component in (("w_bits", "weights"), ("a_bits", "activations"), ("kv_bits", "cache")):
             result = analyze({**base, field: bits})["summary"]

@@ -6,7 +6,7 @@ from pathlib import Path
 
 from catalog import MODELS, parse_config
 from devices import DEVICES
-from inference import DEFAULTS, analyze
+from inference import BIT_WIDTHS, DEFAULTS, analyze
 
 
 class Analyzer:
@@ -43,7 +43,9 @@ def main():
              "stage": "prefill, decode or chat"}
     for field, default in DEFAULTS.items():
         flag = "--" + field.replace("_", "-")
-        if field == "flash":
+        if field.endswith("_bits"):
+            parser.add_argument(flag, type=float, choices=BIT_WIDTHS, default=default)
+        elif field == "flash":
             parser.add_argument(flag, action=argparse.BooleanOptionalAction, default=True)
         else:
             kind = float if field.endswith(("efficiency", "gbps", "us", "overlap")) else type(default)
