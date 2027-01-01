@@ -84,14 +84,15 @@ export const sections = [
     ['layers', 'Layers', 'Number of decoder block executions, including repeated passes through shared layers.'],
     ['input', 'Input modality', 'Text + image means a vision configuration is available. A nonzero image size includes the vision path.'],
     ['aa', 'AA badge', 'Open-weight model selected from the Artificial Analysis homepage on January 1, 2027.'],
-    ['vendor', 'Vendor', 'Filter the catalog by model developer or hardware manufacturer.'],
+    ['segment', 'Device class', 'Choose Consumer, Server, Workstation or Edge before filtering by vendor or model name.', 'Apple GPU profiles use a specific core count and shared system memory. For a smaller memory budget, use Custom device. An asterisk marks estimated FP16 rates.'],
+    ['vendor', 'Vendor', 'Filter by developer or manufacturer. In a selection dialog, combine a vendor with a name or ID. For an exact memory size, type 32 GB.'],
     ['order', 'Released / Announced', 'Model release or hardware announcement date. Sort within each vendor; select a date to view the source.'],
     ['filter', 'Find models or hardware', 'Search by name, ID, vendor, date or architecture. A dash in a hardware column means the rate is unavailable.']
   ]],
   ['Compare and export', [
     ['axis', 'Vary', 'Choose one input to change. Each run keeps the other settings fixed.'],
     ['values', 'Sweep values', 'Enter up to 16 comma-separated values. Use positive integers for counts and the supported widths for precision.'],
-    ['devices', 'Devices to compare', 'Select up to 16 hardware profiles to run with the current workload.'],
+    ['devices', 'Devices to compare', 'Select up to 16 devices across vendors and classes. Choose Apply selection, then Run sweep. Closing the dialog cancels unconfirmed changes.'],
     ['metric', 'Chart metric', 'Choose latency, throughput, peak memory, first-token time or time per output token. Select a run to inspect it.'],
     ['saved', 'Saved runs', 'Save up to eight configurations and their estimates for comparison. Reloading the page clears the list.'],
     ['share', 'Share', 'Copy the current settings into a link. Recipients can read custom hardware values. Saved comparisons are not included.'],

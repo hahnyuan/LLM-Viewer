@@ -116,7 +116,8 @@
 | **Layers** | Number of decoder block executions, including repeated passes through shared layers. |
 | **Input modality** | Text + image means a vision configuration is available. A nonzero image size includes the vision path. |
 | **AA badge** | Open-weight model selected from the Artificial Analysis homepage on January 1, 2027. |
-| **Vendor** | Filter the catalog by model developer or hardware manufacturer. |
+| **Device class** | Choose Consumer, Server, Workstation or Edge before filtering by vendor or model name. Apple GPU profiles use a specific core count and shared system memory. For a smaller memory budget, use Custom device. An asterisk marks estimated FP16 rates. |
+| **Vendor** | Filter by developer or manufacturer. In a selection dialog, combine a vendor with a name or ID. For an exact memory size, type 32 GB. |
 | **Released / Announced** | Model release or hardware announcement date. Sort within each vendor; select a date to view the source. |
 | **Find models or hardware** | Search by name, ID, vendor, date or architecture. A dash in a hardware column means the rate is unavailable. |
 
@@ -126,7 +127,7 @@
 | --- | --- |
 | **Vary** | Choose one input to change. Each run keeps the other settings fixed. |
 | **Sweep values** | Enter up to 16 comma-separated values. Use positive integers for counts and the supported widths for precision. |
-| **Devices to compare** | Select up to 16 hardware profiles to run with the current workload. |
+| **Devices to compare** | Select up to 16 devices across vendors and classes. Choose Apply selection, then Run sweep. Closing the dialog cancels unconfirmed changes. |
 | **Chart metric** | Choose latency, throughput, peak memory, first-token time or time per output token. Select a run to inspect it. |
 | **Saved runs** | Save up to eight configurations and their estimates for comparison. Reloading the page clears the list. |
 | **Share** | Copy the current settings into a link. Recipients can read custom hardware values. Saved comparisons are not included. |
