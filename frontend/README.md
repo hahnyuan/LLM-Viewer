@@ -20,7 +20,7 @@ cd frontend
 npm run dev
 ```
 
-Open [127.0.0.1:5173](http://127.0.0.1:5173/). The development server forwards `/api/catalog` and `/api/analyze` to `http://127.0.0.1:5050`. Refresh the page after editing. To change ports, run `LLM_VIEWER_OFFLINE=1 python3 viewer_api.py --port 5051` and `PORT=5174 API_ORIGIN=http://127.0.0.1:5051 npm run dev`.
+Open [127.0.0.1:5173](http://127.0.0.1:5173/). The development server forwards `/api/catalog`, `/api/analyze` and `/api/sweep` to `http://127.0.0.1:5050`. Refresh the page after editing. To change ports, run `LLM_VIEWER_OFFLINE=1 python3 viewer_api.py --port 5051` and `PORT=5174 API_ORIGIN=http://127.0.0.1:5051 npm run dev`.
 
 ## HTTP API
 
@@ -36,17 +36,22 @@ curl -fsS http://127.0.0.1:5050/api/analyze \
     "hardware": "nvidia_RTX5090",
     "prompt": 16384,
     "output": 2048,
-    "w_bits": 4
+    "w_bits": 4,
+    "compute_efficiency": 0.70,
+    "bandwidth_efficiency": 0.82
   }'
 ```
 
-Read `summary` for request totals, `layers` for operator costs and `warnings` for estimates that need a closer look. The browser sends its own defaults. A request with only a model ID uses the [engine defaults](../inference.py): H100 SXM, 2,048 input tokens, 128 output tokens and 16-bit weights.
+Read `summary` for request totals, `layers` for operator costs and `warnings` for estimates that need a closer look. The browser sends its own defaults. A request with only a model ID uses the [engine defaults](../inference.py): H100 SXM, 2,048 input tokens, 128 output tokens, 16-bit weights and both efficiencies set to 1.
+
+For a parameter sweep, send an array of 1–16 analysis requests to `POST /api/sweep`. The response contains one report per input in the same order.
 
 ## Build and test
 
 | Command in `frontend/` | What it does |
 | --- | --- |
-| `node --test *.test.js` | Check graph layout, execution order and memory suggestions. |
+| `node --test *.test.js` | Check graph layout, execution order, memory suggestions and report caching. |
+| `node tools.js docs` | Regenerate the [parameter reference](../docs/reference.md) after editing [the glossary](src/reference.js). |
 | `npm run build` | Replace `dist/` with the HTML, JavaScript, CSS and SVG assets. |
 | `npm run preview` | Serve the last build with the same API proxy as `npm run dev`. |
 

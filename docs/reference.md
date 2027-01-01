@@ -1,0 +1,133 @@
+# Parameters and metrics
+
+[Search in the viewer](https://llm-viewer.com/#docs) · [Worked example](estimates.md)
+
+## Workload
+
+| Term | Meaning |
+| --- | --- |
+| **Model** | Select the architecture to analyze. The viewer reads shapes and layer counts without loading model weights. Find the configuration link under Models. Two checkpoints in the same family can have different attention layers or expert counts. |
+| **Hardware** | Choose a device profile. Its memory capacity, bandwidth and compute rates apply to each rank. Use Custom device to enter your own specifications. A device can be a GPU or another accelerator. |
+| **Chat** | Estimate the full request: prefill produces the first token, then decode produces the rest. For 2,048 output tokens, the viewer estimates 2,047 decode steps at the midpoint of the context range. It checks the cache at the final length. |
+| **Prefill** | Process the prompt in one pass and produce the first output token. Throughput counts input tokens in this mode. Output length does not affect prefill. |
+| **Decode** | Estimate one generation step at the specified context length, including the current token. The step reads cached state. It does not process the entire prompt again. |
+| **Batch size** | Number of sequences processed together by each model replica. Larger batches can reuse weights across sequences. They also need more memory for activations and cached state. |
+| **Prompt tokens / Context tokens** | Input tokens per sequence in Chat and Prefill, or the current context length for one Decode step. The image tokens from a nonzero image size are added separately. |
+| **Output tokens** | Tokens generated per sequence, including the first token from prefill. Used only in Chat. |
+| **Image side (px)** | Side length of one square image per sequence. Set it to zero to analyze text alone. For a vision preset, the estimate includes patch embedding, encoder blocks and image projection. Decode retains the vision weights but skips the encoder work. |
+
+## Precision
+
+| Term | Meaning |
+| --- | --- |
+| **Precision preset** | Set three widths at once. W4A8KV8 means 4-bit weights, 8-bit activations and an 8-bit cache. Each field accepts 16, 8, 6, 5, 4, 3, 2, 1.58 or 1 bit. At 1.58 bits, each packed value takes 1.58 bits on average. A width alone does not guarantee native kernel support. |
+| **Weights** | Bits per stored model weight. Lower widths reduce parameter storage and weight traffic. Below 16 bits, the model adds two bytes of scale metadata per 128 weights. |
+| **Activations** | Bits per intermediate value. This affects temporary storage and memory traffic. When weights and activations are both at most 8 bits, the compute ceiling uses the first available rate: FP8, INT8, then FP16. Otherwise it uses FP16. |
+| **KV / state** | Bits per cached key, value or recurrent state element. A smaller KV cache can leave room for a longer context. The cache width does not select the compute ceiling. |
+| **FlashAttention** | Avoid storing the full attention score matrix in device memory. The estimate reduces temporary storage and traffic. It keeps the same attention operation count and does not model kernel-specific tiling. |
+
+## Hardware utilization
+
+| Term | Meaning |
+| --- | --- |
+| **Compute (% of peak)** | Share of peak compute available to operators. At 70%, a 100 TFLOP/s device supplies 70 TFLOP/s. The web default is 70%. Use 100% to inspect the theoretical ceiling. This is an assumption, not a reading from a GPU monitor. |
+| **Memory bandwidth (% of peak)** | Share of peak device memory bandwidth available to operators. It does not change memory capacity or link speed. The web default is 82%. On an RTX 5090, 1,792 GB/s × 0.82 gives 1,469.44 GB/s. For a peak-rate comparison set both percentages to 100. |
+
+## Parallelism
+
+| Term | Meaning |
+| --- | --- |
+| **TP · Tensor parallelism** | Split matrix operations across this many devices per layer. TP must divide the query head count, feed-forward width and, where applicable, output group count. KV heads must split evenly or replicate across an integer number of ranks. Row-parallel projections add ring all-reduces. |
+| **EP · Expert parallelism** | Distribute routed experts across devices. Use 1 for a dense model. EP must divide the number of experts. The estimate assumes uniform routing and includes dispatch and combine traffic. Shared experts are replicated across EP ranks. |
+| **PP · Pipeline parallelism** | Partition the network into this many consecutive stages. The estimate divides weights and cache evenly across stages and adds one transfer per stage boundary. It does not simulate a pipeline schedule. |
+| **DP · Data parallelism** | Run independent replicas of the model. Each replica processes its own batch. DP scales the estimated output rate and device count, not the time for one request. |
+| **Link (GB/s)** | Effective one-way bandwidth per rank between devices. Zero skips transfer time. Use a sustained one-way rate rather than a bidirectional sum. The same link rate applies to collectives and pipeline transfers. |
+| **Startup (µs)** | Fixed delay per collective or pipeline hop, in microseconds. It still applies at a zero link rate. |
+| **Compute / link overlap** | How much of the shorter interval can overlap: 0 adds both times; 1 keeps the longer time. The viewer subtracts overlap × min(operator time, communication time) in each phase. |
+
+## Device specifications
+
+| Term | Meaning |
+| --- | --- |
+| **Device name** | Label for a custom device in analysis, shared links and exports. |
+| **Memory (GB)** | Usable memory per device, in decimal GB. The viewer flags estimates above this limit. Reserve space for the runtime before entering this value if you know its overhead. |
+| **Bandwidth (GB/s)** | Peak memory bandwidth of one device, before the utilization adjustment. This is separate from the interconnect. |
+| **FP16 (TFLOP/s)** | Dense half-precision peak per device, in trillions of floating-point operations per second. Use the peak for your accumulation precision. A multiply and add count as two operations. |
+| **FP8 (TFLOP/s)** | Dense FP8 peak per device. Enter zero when unavailable. |
+| **INT8 (TOP/s)** | Dense INT8 peak in trillions of operations per second. Used as an alternative to FP8. Zero means unavailable. |
+| **Device link (GB/s)** | One-way link specification for the device. To include transfer time, set the effective rate under Parallelism. |
+
+## Latency and throughput
+
+| Term | Meaning |
+| --- | --- |
+| **Latency** | Estimated elapsed time for the selected stage and batch. Chat latency equals time to first token plus the remaining decode steps multiplied by time per output token. The estimates exclude queuing, host work and network round trips to the client. |
+| **First token · TTFT** | Time to first token: the prefill time for the batch, including the projection to vocabulary logits. |
+| **Per output token · TPOT** | Time for one decode step after the first token. In Chat this uses the midpoint context length. A step produces one token per sequence, so its duration is not generally the reciprocal of aggregate throughput. |
+| **Throughput (tok/s)** | Tokens across all replicas divided by elapsed seconds. Multiply batch size by DP and by the token count per sequence: input tokens including image tokens for Prefill, one for Decode, or output tokens for Chat. |
+| **Devices** | Total devices in the configuration: TP × EP × PP × DP. |
+| **Capacity floor** | Devices needed to hold the current footprint of one replica if memory were evenly distributed. The estimate rounds up peak memory per device × TP × EP × PP ÷ device capacity. Changing TP, EP or PP can change the footprint. This estimate does not search for the smallest feasible configuration. |
+
+## Memory footprint
+
+| Term | Meaning |
+| --- | --- |
+| **Peak memory** | Estimated space required per device for weights, scale metadata, cache, temporary activations and communication buffers. Chat uses the largest estimate for each component across phases. The components may peak at different times. Allocator overhead is excluded. |
+| **Device capacity** | Memory available on a single device. If the estimate exceeds it, the displayed times assume the workload could fit. |
+| **Resident weights** | Model parameters stored on this device, including local experts even when the current token does not use them. |
+| **Metadata** | Storage for quantization scales, separate from the packed weights. |
+| **Cache & state** | Persistent key/value tensors, compressed or indexed history and recurrent state. Full attention grows with context. A sliding window caps the retained history. A recurrent layer keeps a fixed-size state. |
+| **Temporary activations** | Largest modeled workspace for intermediate tensors in a block. This excludes persistent state. |
+| **Buffers** | Largest modeled communication buffer on a rank. Consecutive transfers can reuse it. |
+| **Max batch** | Approximate batch limit at the current sequence length and precision. The estimate holds weights and metadata fixed and scales the remaining memory with batch size. Zero means even one sequence does not fit under this assumption. |
+| **Max context** | Longest context whose cache fits at this batch size with the current workspace held fixed. The search stops at the configured context limit, or ten million tokens when no limit is listed. Longer prompts can also increase prefill workspace. |
+
+## Graph and Roofline
+
+| Term | Meaning |
+| --- | --- |
+| **Computation graph** | Select the full network or open a block to inspect its operators. Nodes follow execution order. A block can run several times with the same weights. Use Full network to return to the selected block. Fit scales the diagram to the available width. |
+| **Node / operator** | A node represents a block in the network view or one operation inside a block. Arrows show dependencies. A bar compares the operator’s time with the slowest operator in that block. |
+| **Input, weights and output** | Shapes of the selected operator’s inputs, weights and output. For example, 1 × 128 × 4096 means one sequence, 128 positions and 4,096 channels. Chat shows prefill shapes but sums work, traffic and latency over the request. A dash means there is no weight tensor to show. |
+| **Work (OP)** | Estimated arithmetic operations. One multiply-add counts as two operations. Network totals sum one rank’s work from each pipeline stage. Do not multiply by every device to estimate a single request. |
+| **Traffic (bytes)** | Cumulative reads and writes. Reading the same weight twice adds traffic without allocating a second copy. Operator rows show link bytes for communication. Block and network traffic totals exclude those link bytes. |
+| **Arithmetic intensity (OP/byte)** | Work divided by bytes transferred. On the Roofline plot this is the horizontal axis. |
+| **Performance (OP/s)** | Operations divided by elapsed seconds. This is the vertical axis on the log-scale Roofline plot. Each point represents a node. Select it to inspect the corresponding block or operator. Link-only operations have no arithmetic throughput. |
+| **Roofline and ridge point** | The sloped line is bandwidth × arithmetic intensity. The horizontal line is the adjusted compute rate. Their intersection is the adjusted compute rate divided by adjusted bandwidth. The lower ceiling limits performance. A point can fall below both ceilings when it combines different bottlenecks. |
+| **Bound by** | For an operator, compare work ÷ compute rate with traffic ÷ bandwidth. The longer time determines the bottleneck. Link marks communication. A block takes the label of its longest time category. A Chat operator that changes bottlenecks takes the label of the phase that contributes more time. |
+
+## Execution timeline
+
+| Term | Meaning |
+| --- | --- |
+| **Layer groups and repeats** | The timeline groups matching blocks. A group marked × 10 contributes ten times the cost of one instance. Select a group to open its first occurrence. The operator table shows one instance. The timeline shows costs before overlap. In Chat, one operator can hit different limits in prefill and decode. |
+| **Compute-bound time** | Sum of durations of operators limited by arithmetic throughput, before communication overlap. |
+| **Memory-bound time** | Sum of durations of operators limited by device memory bandwidth, before communication overlap. |
+| **Communication time** | Total transfer and startup time for collectives and stage boundaries before overlap. The overlap setting can make total latency smaller than the sum of the three time categories. |
+
+## Model and hardware catalogs
+
+| Term | Meaning |
+| --- | --- |
+| **Parameters** | Estimated count of unique model weights. Reusing a layer does not allocate its weights again. The catalog includes supported vision weights. An analysis with image size zero counts the text backbone alone. Checkpoint totals may include additional predictors or encoders. |
+| **Active parameters** | Counts shared experts and the routed experts selected for one token along with the rest of the active model. The model counts all resident experts in memory. Different tokens may select different subsets, so active parameters alone do not determine weight traffic. |
+| **Family and architecture** | Family identifies the model series. The tags describe the layer types in its configuration. Full attention reads the context. Window limits history. MLA uses a latent cache. Sparse attention selects or compresses history. Linear and Mamba layers maintain recurrent state. FFN denotes a feed-forward block. |
+| **Hidden** | Width of the model’s hidden representation, measured in channels per token. |
+| **Layers** | Number of decoder block executions, including repeated passes through shared layers. |
+| **Input modality** | Text + image means a vision configuration is available. A nonzero image size includes the vision path. |
+| **AA badge** | Open-weight model selected from the Artificial Analysis homepage on January 1, 2027. |
+| **Vendor** | Filter the catalog by model developer or hardware manufacturer. |
+| **Released / Announced** | Model release or hardware announcement date. Sort within each vendor; select a date to view the source. |
+| **Find models or hardware** | Search by name, ID, vendor, date or architecture. A dash in a hardware column means the rate is unavailable. |
+
+## Compare and export
+
+| Term | Meaning |
+| --- | --- |
+| **Vary** | Choose one input to change. Each run keeps the other settings fixed. |
+| **Sweep values** | Enter up to 16 comma-separated values. Use positive integers for counts and the supported widths for precision. |
+| **Devices to compare** | Select up to 16 hardware profiles to run with the current workload. |
+| **Chart metric** | Choose latency, throughput, peak memory, first-token time or time per output token. Select a run to inspect it. |
+| **Saved runs** | Save up to eight configurations and their estimates for comparison. Reloading the page clears the list. |
+| **Share** | Copy the current settings into a link. Recipients can read custom hardware values. Saved comparisons are not included. |
+| **Export** | CSV contains settings and totals. JSON preserves custom device specifications and includes operator details for single analyses. Raw durations use seconds and sizes use bytes. Display units are decimal: 1 GB is one billion bytes. |
