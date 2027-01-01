@@ -40,8 +40,13 @@ You can click the node to get the detailed analysis of the layer.
 Clone the LLM-Viewer repository from GitHub: 
 ```git clone https://github.com/hahnyuan/LLM-Viewer.git   ```
 
-Install requirements
-```pip install transformers flask flask_cors easydict```
+Install the dependencies (Python 3.10+). The analyzer reads model configuration only; no GPU, model weights or PyTorch installation is required.
+
+```bash
+python3 -m pip install -r requirements.txt
+```
+
+Start with the public OPT example. For gated models such as Llama 2, request access on the model page, then authenticate locally with `hf auth login` (older clients: `huggingface-cli login`). A 403 usually means the account lacks access or the token is missing.
 
 To analyze an LLM using LLM-Viewer in command line interface (cli), run the following command:
 
