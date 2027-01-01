@@ -1,0 +1,15 @@
+# Changelog
+
+## v0.4.1 · 2027-01-01
+
+Maintenance has resumed. This release corrects inference estimates and makes the viewer easier to run locally. **Recompute older reports before comparing versions.**
+
+- Chat reports peak resident memory, preserves prefill results and counts the first generated token at prefill. The Web and CLI now use the same steps (#2, #29).
+- Fixed FlashAttention output sizes, GQA query traffic, MLP and output projection costs, and block activation lifetimes (#16, #19, #23, #26).
+- Tensor parallelism uses rank-local attention and shows two ring all-reduces per block. Set `--link-gbps` in GB/s to include communication time (#21).
+- Load dense Qwen2/2.5 and local Hugging Face configurations by model type. The CLI no longer needs PyTorch (#8, #9, #15, #28).
+- Added optional compute and bandwidth efficiencies, clarified attention assumptions and documented local startup (#4, #18, #20, #24).
+
+See the [README](https://github.com/hahnyuan/LLM-Viewer/blob/v0.4.1/README.md) for usage and limitations. The hosted API is currently unavailable. Full VLM/VLA pipelines are outside this release (#17, #27).
+
+Thanks to the issue reporters and to @PradeepKadubandi for the FlashAttention correction proposed in #27.
