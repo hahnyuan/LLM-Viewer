@@ -1,94 +1,125 @@
 [
   {
     "id": "jetson_thor", "name": "Jetson AGX Thor T5000", "vendor": "NVIDIA", "released": "2025-08-25",
-    "segment": "Edge", "memory_gb": 128, "bandwidth_gbps": 273, "fp16_tflops": 258.5,
-    "fp8_tflops": 517, "link_gbps": 0, "int8_tops": 0,
-    "source": "https://developer.nvidia.com/blog/introducing-nvidia-jetson-thor-the-ultimate-platform-for-physical-ai/"
+    "segment": "Edge", "unified": true, "memory_gb": 128, "bandwidth_gbps": 273, "fp16_tflops": 258.5,
+    "fp8_tflops": 517, "link_gbps": 0, "int8_tops": 517.5,
+    "fp16_kind": "estimated matrix",
+    "source": "https://developer.nvidia.com/blog/introducing-nvidia-jetson-thor-the-ultimate-platform-for-physical-ai/",
+    "compute_note": "Table 1 lists 517 dense FP8 TFLOP/s. Dense FP16 and INT8 estimates halve the listed sparse rates of 517 TFLOP/s and 1,035 TOPS, respectively."
   },
   {
     "id": "amd_MI350X", "name": "AMD Instinct MI350X", "vendor": "AMD", "released": "2025-06-12",
     "segment": "Server", "memory_gb": 288, "bandwidth_gbps": 8000, "fp16_tflops": 2300,
-    "fp8_tflops": 4600, "link_gbps": 0, "int8_tops": 4600,
-    "source": "https://www.amd.com/en/products/accelerators/instinct/mi350/mi350x.html"
+    "fp8_tflops": 4600, "link_gbps": 504, "int8_tops": 4600,
+    "fp16_kind": "matrix",
+    "source": "https://www.amd.com/en/products/accelerators/instinct/mi350/mi350x.html",
+    "release_source": "https://ir.amd.com/news-events/press-releases/detail/1255/amd-unveils-vision-for-an-open-ai-ecosystem-detailing-new-silicon-software-and-systems-at-advancing-ai-2025",
+    "compute_note": "Dense matrix peaks from the product page. Seven 144 GB/s bidirectional scale-up links provide 504 GB/s in one direction.",
+    "estimate_source": "https://www.amd.com/content/dam/amd/en/documents/instinct-tech-docs/product-briefs/amd-instinct-mi350x-gpu-brochure.pdf#page=1"
   },
   {
     "id": "amd_MI355X", "name": "AMD Instinct MI355X", "vendor": "AMD", "released": "2025-06-12",
     "segment": "Server", "memory_gb": 288, "bandwidth_gbps": 8000, "fp16_tflops": 2500,
-    "fp8_tflops": 5000, "link_gbps": 0, "int8_tops": 5000,
-    "source": "https://www.amd.com/en/products/accelerators/instinct/mi350/mi355x.html"
+    "fp8_tflops": 5000, "link_gbps": 504, "int8_tops": 5000,
+    "fp16_kind": "matrix",
+    "source": "https://www.amd.com/en/products/accelerators/instinct/mi350/mi355x.html",
+    "release_source": "https://ir.amd.com/news-events/press-releases/detail/1255/amd-unveils-vision-for-an-open-ai-ecosystem-detailing-new-silicon-software-and-systems-at-advancing-ai-2025",
+    "compute_note": "Dense matrix peaks from the product page. Seven 144 GB/s bidirectional scale-up links provide 504 GB/s in one direction.",
+    "estimate_source": "https://www.amd.com/content/dam/amd/en/documents/instinct-tech-docs/product-briefs/amd-instinct-mi355x-gpu-brochure.pdf#page=1"
   },
   {
     "id": "nvidia_RTX5060Ti", "name": "GeForce RTX 5060 Ti 16 GB", "vendor": "NVIDIA", "released": "2025-04-15",
-    "segment": "Consumer", "memory_gb": 16, "bandwidth_gbps": 448, "fp16_tflops": 94.9,
-    "fp8_tflops": 0, "link_gbps": 0, "int8_tops": 0,
-    "source": "https://en.wikipedia.org/wiki/GeForce_RTX_50_series",
-    "release_source": "https://investor.nvidia.com/news/press-release-details/2025/NVIDIA-Blackwell-GeForce-RTX-Arrives-for-Every-Gamer-Starting-at-299/"
+    "segment": "Consumer", "memory_gb": 16, "bandwidth_gbps": 448, "fp16_tflops": 94.88,
+    "fp8_tflops": 189.75, "link_gbps": 0, "int8_tops": 189.75,
+    "fp16_kind": "estimated matrix",
+    "source": "https://www.nvidia.com/en-us/geforce/graphics-cards/compare/",
+    "release_source": "https://investor.nvidia.com/news/press-release-details/2025/NVIDIA-Blackwell-GeForce-RTX-Arrives-for-Every-Gamer-Starting-at-299/",
+    "estimate_source": "https://images.nvidia.com/aem-dam/Solutions/geforce/blackwell/nvidia-rtx-blackwell-gpu-architecture.pdf#page=47",
+    "compute_note": "Estimated from 759 sparse FP4 AI TOPS using Blackwell GeForce ratios: divide by 8 for dense FP16 and by 4 for dense FP8 or INT8. Floating-point rates assume FP16 accumulation."
   },
   {
     "id": "nvidia_RTX5060", "name": "GeForce RTX 5060", "vendor": "NVIDIA", "released": "2025-04-15",
-    "segment": "Consumer", "memory_gb": 8, "bandwidth_gbps": 448, "fp16_tflops": 76.8,
-    "fp8_tflops": 0, "link_gbps": 0, "int8_tops": 0,
-    "source": "https://en.wikipedia.org/wiki/GeForce_RTX_50_series",
-    "release_source": "https://investor.nvidia.com/news/press-release-details/2025/NVIDIA-Blackwell-GeForce-RTX-Arrives-for-Every-Gamer-Starting-at-299/"
+    "segment": "Consumer", "memory_gb": 8, "bandwidth_gbps": 448, "fp16_tflops": 76.75,
+    "fp8_tflops": 153.5, "link_gbps": 0, "int8_tops": 153.5,
+    "fp16_kind": "estimated matrix",
+    "source": "https://www.nvidia.com/en-us/geforce/graphics-cards/compare/",
+    "release_source": "https://investor.nvidia.com/news/press-release-details/2025/NVIDIA-Blackwell-GeForce-RTX-Arrives-for-Every-Gamer-Starting-at-299/",
+    "estimate_source": "https://images.nvidia.com/aem-dam/Solutions/geforce/blackwell/nvidia-rtx-blackwell-gpu-architecture.pdf#page=47",
+    "compute_note": "Estimated from 614 sparse FP4 AI TOPS using Blackwell GeForce ratios: divide by 8 for dense FP16 and by 4 for dense FP8 or INT8. Floating-point rates assume FP16 accumulation."
   },
   {
     "id": "nvidia_B300", "name": "NVIDIA HGX B300", "vendor": "NVIDIA", "released": "2025-03-18",
     "segment": "Server", "memory_gb": 270, "bandwidth_gbps": 7700, "fp16_tflops": 2250,
-    "fp8_tflops": 4500, "link_gbps": 900, "int8_tops": 0,
+    "fp8_tflops": 4500, "link_gbps": 900, "int8_tops": 153.5,
     "source": "https://resources.nvidia.com/en-us-blackwell-architecture/blackwell-ultra-datasheet?lx=AJq6FY",
-    "release_source": "https://nvidianews.nvidia.com/news/nvidia-blackwell-ultra-ai-factory-platform-paves-way-for-age-of-ai-reasoning"
+    "release_source": "https://nvidianews.nvidia.com/news/nvidia-blackwell-ultra-ai-factory-platform-paves-way-for-age-of-ai-reasoning",
+    "compute_note": "Per HGX B300 GPU. NVIDIA Blackwell Ultra datasheet, p. 5: sparse INT8 is 307 TOPS; the dense rate is half."
   },
   {
     "id": "nvidia_GB300", "name": "GB300 NVL72 · per GPU", "vendor": "NVIDIA", "released": "2025-03-18",
     "segment": "Server", "memory_gb": 279, "bandwidth_gbps": 8000, "fp16_tflops": 2500,
-    "fp8_tflops": 5000, "link_gbps": 900, "int8_tops": 0,
+    "fp8_tflops": 5000, "link_gbps": 900, "int8_tops": 165,
     "source": "https://resources.nvidia.com/en-us-blackwell-architecture/blackwell-ultra-datasheet?lx=AJq6FY",
-    "release_source": "https://nvidianews.nvidia.com/news/nvidia-blackwell-ultra-ai-factory-platform-paves-way-for-age-of-ai-reasoning"
+    "release_source": "https://nvidianews.nvidia.com/news/nvidia-blackwell-ultra-ai-factory-platform-paves-way-for-age-of-ai-reasoning",
+    "compute_note": "Per GB300 GPU. NVIDIA Blackwell Ultra datasheet, p. 5: sparse INT8 is 330 TOPS; the dense rate is half."
   },
   {
     "id": "nvidia_RTX_PRO_6000", "name": "RTX PRO 6000 Blackwell Workstation", "vendor": "NVIDIA", "released": "2025-03-18",
+    "series": "RTX PRO 6000 Blackwell", "variant": "Workstation · 600 W",
     "segment": "Workstation", "memory_gb": 96, "bandwidth_gbps": 1792, "fp16_tflops": 503.8,
-    "fp8_tflops": 1007.6, "link_gbps": 0, "int8_tops": 0,
+    "fp8_tflops": 1007.6, "link_gbps": 0, "int8_tops": 1007.6,
     "source": "https://www.nvidia.com/content/dam/en-zz/Solutions/design-visualization/quadro-product-literature/NVIDIA-RTX-Blackwell-PRO-GPU-Architecture-v1.0.pdf#page=46",
-    "release_source": "https://nvidianews.nvidia.com/news/nvidia-blackwell-rtx-pro-workstations-servers-agentic-ai"
+    "release_source": "https://nvidianews.nvidia.com/news/nvidia-blackwell-rtx-pro-workstations-servers-agentic-ai",
+    "compute_note": "Workstation Edition, 600 W. NVIDIA Table 4 lists dense FP16 at 503.8 TFLOP/s."
   },
   {
     "id": "nvidia_RTX_PRO_6000_MaxQ", "name": "RTX PRO 6000 Blackwell Max-Q", "vendor": "NVIDIA", "released": "2025-03-18",
+    "series": "RTX PRO 6000 Blackwell", "variant": "Max-Q · 300 W",
     "segment": "Workstation", "memory_gb": 96, "bandwidth_gbps": 1792, "fp16_tflops": 438.9,
-    "fp8_tflops": 877.9, "link_gbps": 0, "int8_tops": 0,
+    "fp8_tflops": 877.9, "link_gbps": 0, "int8_tops": 877.9,
     "source": "https://www.nvidia.com/content/dam/en-zz/Solutions/design-visualization/quadro-product-literature/NVIDIA-RTX-Blackwell-PRO-GPU-Architecture-v1.0.pdf#page=46",
-    "release_source": "https://nvidianews.nvidia.com/news/nvidia-blackwell-rtx-pro-workstations-servers-agentic-ai"
+    "release_source": "https://nvidianews.nvidia.com/news/nvidia-blackwell-rtx-pro-workstations-servers-agentic-ai",
+    "compute_note": "Max-Q Workstation Edition, 300 W. NVIDIA Table 4 lists dense FP16 at 438.9 TFLOP/s."
   },
   {
     "id": "nvidia_RTX5070", "name": "GeForce RTX 5070", "vendor": "NVIDIA", "released": "2025-01-06",
     "segment": "Consumer", "memory_gb": 12, "bandwidth_gbps": 672, "fp16_tflops": 123.5,
-    "fp8_tflops": 0, "link_gbps": 0, "int8_tops": 0,
-    "source": "https://en.wikipedia.org/wiki/GeForce_RTX_50_series",
-    "release_source": "https://nvidianews.nvidia.com/news/nvidia-blackwell-geforce-rtx-50-series-opens-new-world-of-ai-computer-graphics"
+    "fp8_tflops": 246.9, "link_gbps": 0, "int8_tops": 246.9,
+    "fp16_kind": "matrix",
+    "source": "https://images.nvidia.com/aem-dam/Solutions/geforce/blackwell/nvidia-rtx-blackwell-gpu-architecture.pdf#page=55",
+    "release_source": "https://nvidianews.nvidia.com/news/nvidia-blackwell-geforce-rtx-50-series-opens-new-world-of-ai-computer-graphics",
+    "compute_note": "Table 6: dense Tensor Core FP16 and FP8 rates with FP16 accumulation."
   },
   {
     "id": "nvidia_RTX5070Ti", "name": "GeForce RTX 5070 Ti", "vendor": "NVIDIA", "released": "2025-01-06",
-    "segment": "Consumer", "memory_gb": 16, "bandwidth_gbps": 896, "fp16_tflops": 177.4,
-    "fp8_tflops": 0, "link_gbps": 0, "int8_tops": 0,
-    "source": "https://en.wikipedia.org/wiki/GeForce_RTX_50_series",
-    "release_source": "https://nvidianews.nvidia.com/news/nvidia-blackwell-geforce-rtx-50-series-opens-new-world-of-ai-computer-graphics"
+    "segment": "Consumer", "memory_gb": 16, "bandwidth_gbps": 896, "fp16_tflops": 175.8,
+    "fp8_tflops": 351.5, "link_gbps": 0, "int8_tops": 351.5,
+    "fp16_kind": "matrix",
+    "source": "https://images.nvidia.com/aem-dam/Solutions/geforce/blackwell/nvidia-rtx-blackwell-gpu-architecture.pdf#page=52",
+    "release_source": "https://nvidianews.nvidia.com/news/nvidia-blackwell-geforce-rtx-50-series-opens-new-world-of-ai-computer-graphics",
+    "compute_note": "Table 5: dense Tensor Core FP16 and FP8 rates with FP16 accumulation."
   },
   {
     "id": "nvidia_RTX5080", "name": "GeForce RTX 5080", "vendor": "NVIDIA", "released": "2025-01-06",
     "segment": "Consumer", "memory_gb": 16, "bandwidth_gbps": 960, "fp16_tflops": 225.1,
-    "fp8_tflops": 0, "link_gbps": 0, "int8_tops": 0,
-    "source": "https://en.wikipedia.org/wiki/GeForce_RTX_50_series",
-    "release_source": "https://nvidianews.nvidia.com/news/nvidia-blackwell-geforce-rtx-50-series-opens-new-world-of-ai-computer-graphics"
+    "fp8_tflops": 450.2, "link_gbps": 0, "int8_tops": 450.2,
+    "fp16_kind": "matrix",
+    "source": "https://images.nvidia.com/aem-dam/Solutions/geforce/blackwell/nvidia-rtx-blackwell-gpu-architecture.pdf#page=50",
+    "release_source": "https://nvidianews.nvidia.com/news/nvidia-blackwell-geforce-rtx-50-series-opens-new-world-of-ai-computer-graphics",
+    "compute_note": "Table 4: dense Tensor Core FP16 and FP8 rates with FP16 accumulation."
   },
   {
     "id": "nvidia_RTX5090", "name": "GeForce RTX 5090", "vendor": "NVIDIA", "released": "2025-01-06",
-    "segment": "Consumer", "memory_gb": 32, "bandwidth_gbps": 1792, "fp16_tflops": 419.2,
-    "fp8_tflops": 838.4, "link_gbps": 0, "int8_tops": 0,
-    "source": "https://en.wikipedia.org/wiki/GeForce_RTX_50_series",
-    "release_source": "https://nvidianews.nvidia.com/news/nvidia-blackwell-geforce-rtx-50-series-opens-new-world-of-ai-computer-graphics"
+    "segment": "Consumer", "memory_gb": 32, "bandwidth_gbps": 1792, "fp16_tflops": 419,
+    "fp8_tflops": 838, "link_gbps": 0, "int8_tops": 838,
+    "fp16_kind": "matrix",
+    "source": "https://images.nvidia.com/aem-dam/Solutions/geforce/blackwell/nvidia-rtx-blackwell-gpu-architecture.pdf#page=47",
+    "release_source": "https://nvidianews.nvidia.com/news/nvidia-blackwell-geforce-rtx-50-series-opens-new-world-of-ai-computer-graphics",
+    "compute_note": "Table 3: dense Tensor Core FP16 and FP8 rates with FP16 accumulation."
   },
   {
     "id": "nvidia_H200_NVL", "name": "H200 NVL · per GPU", "vendor": "NVIDIA", "released": "2024-11-18",
+    "series": "NVIDIA H200", "variant": "NVL · 141 GB",
     "segment": "Server", "memory_gb": 141, "bandwidth_gbps": 4800, "fp16_tflops": 835.5,
     "fp8_tflops": 1670.5, "link_gbps": 450, "int8_tops": 1670.5,
     "source": "https://www.nvidia.com/en-us/data-center/h200/",
@@ -97,44 +128,61 @@
   {
     "id": "amd_MI325X", "name": "AMD Instinct MI325X", "vendor": "AMD", "released": "2024-10-10",
     "segment": "Server", "memory_gb": 256, "bandwidth_gbps": 6000, "fp16_tflops": 1307.4,
-    "fp8_tflops": 2614.9, "link_gbps": 0, "int8_tops": 2600,
-    "source": "https://www.amd.com/en/products/accelerators/instinct/mi300/mi325x.html"
+    "fp8_tflops": 2614.9, "link_gbps": 448, "int8_tops": 2614.9,
+    "fp16_kind": "matrix",
+    "source": "https://www.amd.com/content/dam/amd/en/documents/instinct-tech-docs/product-briefs/instinct-mi325x-datasheet.pdf#page=1",
+    "release_source": "https://www.amd.com/en/newsroom/press-releases/2024-10-10-amd-delivers-leadership-ai-performance-with-amd-in.html",
+    "compute_note": "Seven 128 GB/s bidirectional scale-up links provide 448 GB/s in one direction.",
+    "estimate_source": "https://www.amd.com/content/dam/amd/en/documents/instinct-tech-docs/white-papers/amd-cdna-3-white-paper.pdf#page=25"
   },
   {
     "id": "intel_Gaudi3", "name": "Intel Gaudi 3 · signed FP16", "vendor": "Intel", "released": "2024-04-09",
     "segment": "Server", "memory_gb": 128, "bandwidth_gbps": 3700, "fp16_tflops": 459,
     "fp8_tflops": 1678, "link_gbps": 600, "int8_tops": 0,
+    "fp16_kind": "matrix",
     "source": "https://cdrdv2-public.intel.com/817486/gaudi-3-ai-accelerator-white-paper.pdf#page=11",
-    "release_source": "https://www.intel.com/content/www/us/en/newsroom/news/vision-2024-enterprise-ai-gaudi-3-open-systems-strategy.html"
+    "release_source": "https://www.intel.com/content/www/us/en/newsroom/news/vision-2024-enterprise-ai-gaudi-3-open-systems-strategy.html",
+    "compute_note": "Signed FP16 on the matrix engines reaches 459 TFLOP/s; 1,678 is the BF16 and FP8 rate. The 24 Ethernet ports provide 4.8 Tb/s in each direction."
   },
   {
     "id": "nvidia_B200", "name": "NVIDIA HGX B200", "vendor": "NVIDIA", "released": "2024-03-18",
     "segment": "Server", "memory_gb": 180, "bandwidth_gbps": 7700, "fp16_tflops": 2250,
     "fp8_tflops": 4500, "link_gbps": 900, "int8_tops": 4500,
-    "source": "https://productinformation.ocf.co.uk/media/nvldqqds/blackwell-datasheet-4204213.pdf#page=8",
-    "release_source": "https://nvidianews.nvidia.com/news/nvidia-blackwell-platform-arrives-to-power-a-new-era-of-computing"
+    "source": "https://www.nvidia.com/en-us/data-center/hgx/",
+    "release_source": "https://nvidianews.nvidia.com/news/nvidia-blackwell-platform-arrives-to-power-a-new-era-of-computing",
+    "bandwidth_source": "https://productinformation.ocf.co.uk/media/nvldqqds/blackwell-datasheet-4204213.pdf#page=8",
+    "compute_note": "Per GPU. HGX B200 has eight GPUs. The NVIDIA Blackwell datasheet (p. 8, mirrored copy) gives 180 GB and 7.7 TB/s per GPU. Dense rates are half the sparse figures."
   },
   {
     "id": "nvidia_GB200", "name": "GB200 NVL72 · per GPU", "vendor": "NVIDIA", "released": "2024-03-18",
     "segment": "Server", "memory_gb": 186, "bandwidth_gbps": 8000, "fp16_tflops": 2500,
-    "fp8_tflops": 5000, "link_gbps": 900, "int8_tops": 0,
+    "fp8_tflops": 5000, "link_gbps": 900, "int8_tops": 5000,
     "source": "https://www.nvidia.com/en-us/data-center/gb200-nvl72/",
-    "release_source": "https://nvidianews.nvidia.com/news/nvidia-blackwell-platform-arrives-to-power-a-new-era-of-computing"
+    "release_source": "https://nvidianews.nvidia.com/news/nvidia-blackwell-platform-arrives-to-power-a-new-era-of-computing",
+    "compute_note": "Per GPU, not per Grace Blackwell Superchip. The 2-GPU specification lists sparse rates."
   },
   {
-    "id": "amd_MI300A", "name": "AMD Instinct MI300A", "vendor": "AMD", "released": "2023-12-06",
+    "id": "amd_MI300A", "name": "AMD Instinct MI300A APU", "vendor": "AMD", "released": "2023-12-06",
     "segment": "Server", "memory_gb": 128, "bandwidth_gbps": 5300, "fp16_tflops": 980.6,
-    "fp8_tflops": 1960, "link_gbps": 0, "int8_tops": 1960,
-    "source": "https://www.amd.com/en/products/accelerators/instinct/mi300/mi300a.html"
+    "fp8_tflops": 1961.2, "link_gbps": 384, "int8_tops": 1961.2,
+    "unified": true, "fp16_kind": "matrix",
+    "source": "https://www.amd.com/content/dam/amd/en/documents/instinct-tech-docs/data-sheets/amd-instinct-mi300a-data-sheet.pdf#page=1",
+    "release_source": "https://www.amd.com/en/newsroom/press-releases/2023-12-6-amd-delivers-leadership-portfolio-of-data-center-a.html",
+    "compute_note": "The CPU and GPU share 128 GB of HBM3. Six peer links provide 384 GB/s in one direction on a four-APU system."
   },
   {
     "id": "amd_MI300X", "name": "AMD Instinct MI300X", "vendor": "AMD", "released": "2023-12-06",
     "segment": "Server", "memory_gb": 192, "bandwidth_gbps": 5300, "fp16_tflops": 1307.4,
-    "fp8_tflops": 2614.9, "link_gbps": 0, "int8_tops": 2600,
-    "source": "https://www.amd.com/en/products/accelerators/instinct/mi300/mi300x.html"
+    "fp8_tflops": 2614.9, "link_gbps": 448, "int8_tops": 2614.9,
+    "fp16_kind": "matrix",
+    "source": "https://www.amd.com/content/dam/amd/en/documents/instinct-tech-docs/data-sheets/amd-instinct-mi300x-data-sheet.pdf#page=1",
+    "release_source": "https://www.amd.com/en/newsroom/press-releases/2023-12-6-amd-delivers-leadership-portfolio-of-data-center-a.html",
+    "compute_note": "Seven 128 GB/s bidirectional scale-up links provide 448 GB/s in one direction.",
+    "estimate_source": "https://www.amd.com/content/dam/amd/en/documents/instinct-tech-docs/white-papers/amd-cdna-3-white-paper.pdf#page=25"
   },
   {
     "id": "nvidia_H200", "name": "NVIDIA H200 SXM", "vendor": "NVIDIA", "released": "2023-11-13",
+    "series": "NVIDIA H200", "variant": "SXM · 141 GB",
     "segment": "Server", "memory_gb": 141, "bandwidth_gbps": 4800, "fp16_tflops": 989.5,
     "fp8_tflops": 1979, "link_gbps": 450, "int8_tops": 1979,
     "source": "https://www.nvidia.com/en-us/data-center/h200/",
@@ -144,24 +192,33 @@
     "id": "nvidia_H20", "name": "NVIDIA H20 96 GB", "vendor": "NVIDIA", "released": "2023-11",
     "segment": "Server", "memory_gb": 96, "bandwidth_gbps": 4000, "fp16_tflops": 148,
     "fp8_tflops": 296, "link_gbps": 450, "int8_tops": 296,
-    "source": "https://www.tomshardware.com/pc-components/gpus/the-tale-of-nvidias-hgx-h20-how-an-ai-gpu-became-a-political-lightning-rod",
-    "release_source": "https://www.nesc.cn/timerfiles/upload/report/2023/11/12/15813284.pdf#page=4"
+    "fp16_kind": "estimated matrix",
+    "source": "https://docs.nvidia.com/ai-enterprise/release-8/latest/infra-software/vgpu/features/nvswitch.html",
+    "release_source": "https://www.nesc.cn/timerfiles/upload/report/2023/11/12/15813284.pdf#page=4",
+    "estimate_source": "https://www.tomshardware.com/pc-components/gpus/the-tale-of-nvidias-hgx-h20-how-an-ai-gpu-became-a-political-lightning-rod",
+    "source_kind": "NVIDIA model ID · secondary performance data",
+    "compute_note": "NVIDIA confirms the 96 GB H20 SXM5. Throughput, memory bandwidth and NVLink are from secondary sources, not verified NVIDIA peak specifications."
   },
   {
     "id": "nvidia_L40S", "name": "NVIDIA L40S", "vendor": "NVIDIA", "released": "2023-08-08",
     "segment": "Server", "memory_gb": 48, "bandwidth_gbps": 864, "fp16_tflops": 362.05,
     "fp8_tflops": 733, "link_gbps": 0, "int8_tops": 733,
     "source": "https://www.nvidia.com/en-us/data-center/l40s/",
-    "release_source": "https://nvidianews.nvidia.com/news/nvidia-global-data-center-system-manufacturers-to-supercharge-generative-ai-and-industrial-digitalization"
+    "release_source": "https://nvidianews.nvidia.com/news/nvidia-global-data-center-system-manufacturers-to-supercharge-generative-ai-and-industrial-digitalization",
+    "compute_note": "The NVIDIA product page lists 362.05 dense FP16 TFLOP/s and 733 with sparsity. This profile uses the listed dense value."
   },
   {
-    "id": "nvidia_RTX4070", "name": "GeForce RTX 4070", "vendor": "NVIDIA", "released": "2023-04",
-    "segment": "Consumer", "memory_gb": 12, "bandwidth_gbps": 504, "fp16_tflops": 116.8,
-    "fp8_tflops": 0, "link_gbps": 0, "int8_tops": 0,
-    "source": "https://en.wikipedia.org/wiki/GeForce_RTX_40_series"
+    "id": "nvidia_RTX4070", "name": "GeForce RTX 4070 12 GB GDDR6X", "vendor": "NVIDIA", "released": "2023-04-12",
+    "segment": "Consumer", "memory_gb": 12, "bandwidth_gbps": 504, "fp16_tflops": 116.6,
+    "fp8_tflops": 233.2, "link_gbps": 0, "int8_tops": 233.2,
+    "fp16_kind": "matrix",
+    "source": "https://images.nvidia.com/aem-dam/Solutions/geforce/blackwell/nvidia-rtx-blackwell-gpu-architecture.pdf#page=55",
+    "compute_note": "Table 6: dense Tensor Core FP16 and FP8 rates with FP16 accumulation.",
+    "release_source": "https://www.nvidia.com/en-us/geforce/news/geforce-rtx-4070/"
   },
   {
     "id": "nvidia_H100_NVL", "name": "H100 NVL · per GPU", "vendor": "NVIDIA", "released": "2023-03-21",
+    "series": "NVIDIA H100", "variant": "NVL · 94 GB",
     "segment": "Server", "memory_gb": 94, "bandwidth_gbps": 3900, "fp16_tflops": 835.5,
     "fp8_tflops": 1670.5, "link_gbps": 300, "int8_tops": 1670.5,
     "source": "https://www.nvidia.com/en-us/data-center/h100/",
@@ -169,17 +226,24 @@
   },
   {
     "id": "nvidia_H800_PCIe", "name": "NVIDIA H800 PCIe", "vendor": "NVIDIA", "released": "2023-03-21",
+    "series": "NVIDIA H800", "variant": "PCIe · 80 GB",
     "segment": "Server", "memory_gb": 80, "bandwidth_gbps": 2000, "fp16_tflops": 756.5,
     "fp8_tflops": 1513, "link_gbps": 200, "int8_tops": 1513,
-    "source": "https://servermall.com/upload/iblock/d78/4zfhbbs49vx592uxwp1yeuhuhxye9444/NVIDIA_H800_GPU_Datasheet.pdf#page=1",
-    "release_source": "https://finance.yahoo.com/news/nvidia-tweaks-flagship-h100-chip-161500447.html"
+    "source": "https://lenovopress.lenovo.com/lp1814-thinksystem-nvidia-h800-pcie-gen5-gpu",
+    "release_source": "https://finance.yahoo.com/news/nvidia-tweaks-flagship-h100-chip-161500447.html",
+    "source_kind": "Lenovo product guide",
+    "estimate_source": "https://servermall.com/upload/iblock/d78/4zfhbbs49vx592uxwp1yeuhuhxye9444/NVIDIA_H800_GPU_Datasheet.pdf#page=1",
+    "compute_note": "The NVIDIA H800 datasheet lists 400 GB/s NVLink (200 GB/s one way) and sparse tensor peaks."
   },
   {
     "id": "nvidia_H800_SXM", "name": "NVIDIA H800 SXM", "vendor": "NVIDIA", "released": "2023-03-21",
+    "series": "NVIDIA H800", "variant": "SXM · 80 GB",
     "segment": "Server", "memory_gb": 80, "bandwidth_gbps": 3350, "fp16_tflops": 989.5,
     "fp8_tflops": 1979, "link_gbps": 200, "int8_tops": 1979,
-    "source": "https://servermall.com/upload/iblock/d78/4zfhbbs49vx592uxwp1yeuhuhxye9444/NVIDIA_H800_GPU_Datasheet.pdf#page=1",
-    "release_source": "https://finance.yahoo.com/news/nvidia-tweaks-flagship-h100-chip-161500447.html"
+    "source": "https://docs.nvidia.com/ai-enterprise/release-8/latest/infra-software/vgpu/features/nvswitch.html",
+    "release_source": "https://finance.yahoo.com/news/nvidia-tweaks-flagship-h100-chip-161500447.html",
+    "estimate_source": "https://servermall.com/upload/iblock/d78/4zfhbbs49vx592uxwp1yeuhuhxye9444/NVIDIA_H800_GPU_Datasheet.pdf#page=1",
+    "compute_note": "NVIDIA identifies the SXM model. Rates are from the mirrored NVIDIA H800 datasheet; dense throughput is half the sparse entries."
   },
   {
     "id": "nvidia_L4", "name": "NVIDIA L4", "vendor": "NVIDIA", "released": "2023-03-21",
@@ -190,17 +254,23 @@
   },
   {
     "id": "nvidia_A800_80G_PCIe", "name": "NVIDIA A800 PCIe 80 GB", "vendor": "NVIDIA", "released": "2022-11",
+    "series": "NVIDIA A800", "variant": "PCIe · 80 GB",
     "segment": "Server", "memory_gb": 80, "bandwidth_gbps": 1935, "fp16_tflops": 312,
     "fp8_tflops": 0, "link_gbps": 200, "int8_tops": 624,
     "source": "https://lenovopress.lenovo.com/lp1813-thinksystem-nvidia-a800-pcie-gpu",
-    "release_source": "https://www.gadgets360.com/laptops/news/nvidia-a800-advanced-chip-china-meets-us-export-controls-3500384"
+    "release_source": "https://www.gadgets360.com/laptops/news/nvidia-a800-advanced-chip-china-meets-us-export-controls-3500384",
+    "source_kind": "Lenovo product guide",
+    "compute_note": "The Lenovo guide lists both boards. Each GPU has 400 GB/s of bidirectional NVLink bandwidth."
   },
   {
     "id": "nvidia_A800_80G_SXM", "name": "NVIDIA A800 SXM 80 GB", "vendor": "NVIDIA", "released": "2022-11",
+    "series": "NVIDIA A800", "variant": "SXM · 80 GB",
     "segment": "Server", "memory_gb": 80, "bandwidth_gbps": 2039, "fp16_tflops": 312,
     "fp8_tflops": 0, "link_gbps": 200, "int8_tops": 624,
     "source": "https://lenovopress.lenovo.com/lp1813-thinksystem-nvidia-a800-pcie-gpu",
-    "release_source": "https://www.gadgets360.com/laptops/news/nvidia-a800-advanced-chip-china-meets-us-export-controls-3500384"
+    "release_source": "https://www.gadgets360.com/laptops/news/nvidia-a800-advanced-chip-china-meets-us-export-controls-3500384",
+    "source_kind": "Lenovo product guide",
+    "compute_note": "The Lenovo guide lists both boards. Each GPU has 400 GB/s of bidirectional NVLink bandwidth."
   },
   {
     "id": "nvidia_A6000_Ada", "name": "NVIDIA RTX 6000 Ada", "vendor": "NVIDIA", "released": "2022-09-20",
@@ -212,46 +282,60 @@
   {
     "id": "nvidia_L40", "name": "NVIDIA L40", "vendor": "NVIDIA", "released": "2022-09-20",
     "segment": "Server", "memory_gb": 48, "bandwidth_gbps": 864, "fp16_tflops": 181.05,
-    "fp8_tflops": 362.1, "link_gbps": 0, "int8_tops": 362.1,
+    "fp8_tflops": 362, "link_gbps": 0, "int8_tops": 362,
     "source": "https://images.nvidia.com/content/Solutions/data-center/vgpu-L40-datasheet.pdf",
     "release_source": "https://nvidianews.nvidia.com/news/nvidia-announces-ovx-computing-systems-the-graphics-and-simulation-foundation-for-the-metaverse-powered-by-ada-lovelace-gpu"
   },
   {
     "id": "nvidia_RTX4080", "name": "GeForce RTX 4080 16 GB", "vendor": "NVIDIA", "released": "2022-09-20",
     "segment": "Consumer", "memory_gb": 16, "bandwidth_gbps": 716.8, "fp16_tflops": 194.9,
-    "fp8_tflops": 0, "link_gbps": 0, "int8_tops": 0,
-    "source": "https://en.wikipedia.org/wiki/GeForce_RTX_40_series",
-    "release_source": "https://nvidianews.nvidia.com/news/nvidia-delivers-quantum-leap-in-performance-introduces-new-era-of-neural-rendering-with-geforce-rtx-40-series/"
+    "fp8_tflops": 389.9, "link_gbps": 0, "int8_tops": 389.9,
+    "fp16_kind": "matrix",
+    "source": "https://images.nvidia.com/aem-dam/Solutions/geforce/blackwell/nvidia-rtx-blackwell-gpu-architecture.pdf#page=50",
+    "release_source": "https://nvidianews.nvidia.com/news/nvidia-delivers-quantum-leap-in-performance-introduces-new-era-of-neural-rendering-with-geforce-rtx-40-series/",
+    "compute_note": "Table 4: dense Tensor Core FP16 and FP8 rates with FP16 accumulation."
   },
   {
     "id": "nvidia_RTX4090", "name": "GeForce RTX 4090", "vendor": "NVIDIA", "released": "2022-09-20",
     "segment": "Consumer", "memory_gb": 24, "bandwidth_gbps": 1008, "fp16_tflops": 330.3,
     "fp8_tflops": 660.6, "link_gbps": 0, "int8_tops": 660.6,
-    "source": "https://images.nvidia.com/aem-dam/Solutions/geforce/ada/nvidia-ada-gpu-architecture.pdf",
-    "release_source": "https://nvidianews.nvidia.com/news/nvidia-delivers-quantum-leap-in-performance-introduces-new-era-of-neural-rendering-with-geforce-rtx-40-series/"
+    "fp16_kind": "matrix",
+    "source": "https://images.nvidia.com/aem-dam/Solutions/geforce/blackwell/nvidia-rtx-blackwell-gpu-architecture.pdf#page=47",
+    "release_source": "https://nvidianews.nvidia.com/news/nvidia-delivers-quantum-leap-in-performance-introduces-new-era-of-neural-rendering-with-geforce-rtx-40-series/",
+    "compute_note": "Table 3: dense Tensor Core FP16 and FP8 rates with FP16 accumulation."
   },
   {
     "id": "amd_MI210", "name": "AMD Instinct MI210", "vendor": "AMD", "released": "2022-03-22",
     "segment": "Server", "memory_gb": 64, "bandwidth_gbps": 1600, "fp16_tflops": 181,
-    "fp8_tflops": 0, "link_gbps": 0, "int8_tops": 181,
-    "source": "https://www.amd.com/en/products/accelerators/instinct/mi200/mi210.html"
+    "fp8_tflops": 0, "link_gbps": 150, "int8_tops": 181,
+    "fp16_kind": "matrix",
+    "source": "https://www.amd.com/en/products/accelerators/instinct/mi200/mi210.html",
+    "release_source": "https://www.amd.com/en/newsroom/press-releases/2022-3-22-amd-instinct-expands-ecosystem-and-delivers-exasc.html",
+    "compute_note": "Three 100 GB/s bidirectional Infinity Fabric links provide 150 GB/s in one direction.",
+    "estimate_source": "https://www.amd.com/content/dam/amd/en/documents/instinct-business-docs/product-briefs/instinct-mi210-brochure.pdf#page=2"
   },
   {
     "id": "jetson_agx_orin", "name": "Jetson AGX Orin 64 GB", "vendor": "NVIDIA", "released": "2022-03-22",
-    "segment": "Edge", "memory_gb": 64, "bandwidth_gbps": 204.8, "fp16_tflops": 42.5,
+    "segment": "Edge", "unified": true, "memory_gb": 64, "bandwidth_gbps": 204.8, "fp16_tflops": 43,
     "fp8_tflops": 0, "link_gbps": 0, "int8_tops": 85,
+    "fp16_kind": "matrix",
     "source": "https://www.nvidia.com/en-us/autonomous-machines/embedded-systems/jetson-orin/",
-    "release_source": "https://forums.developer.nvidia.com/t/jetson-orin-modules-and-developer-kit-announcements/209135"
+    "release_source": "https://forums.developer.nvidia.com/t/jetson-orin-modules-and-developer-kit-announcements/209135",
+    "compute_note": "GPU Tensor Core peaks for the 64 GB module, excluding DLA throughput."
   },
   {
     "id": "nvidia_H100_PCIe", "name": "NVIDIA H100 PCIe", "vendor": "NVIDIA", "released": "2022-03-22",
+    "series": "NVIDIA H100", "variant": "PCIe · 80 GB",
     "segment": "Server", "memory_gb": 80, "bandwidth_gbps": 2000, "fp16_tflops": 756.5,
     "fp8_tflops": 1513, "link_gbps": 300, "int8_tops": 1513,
-    "source": "https://www.pny.com/File%20Library/Company/Support/Product%20Brochures/NVIDIA%20Data%20Center%20GPUs/english/nvidia-h100-datasheet.pdf#page=2",
-    "release_source": "https://nvidianews.nvidia.com/news/nvidia-announces-hopper-architecture-the-next-generation-of-accelerated-computing"
+    "source": "https://www.nvidia.com/content/dam/en-zz/Solutions/gtcs22/data-center/h100/PB-11133-001_v01.pdf#page=8",
+    "release_source": "https://nvidianews.nvidia.com/news/nvidia-announces-hopper-architecture-the-next-generation-of-accelerated-computing",
+    "estimate_source": "https://i.dell.com/sites/csdocuments/App-Merchandizing_Documents/en/us/h100-gpu.pdf#page=1",
+    "compute_note": "FP16, FP8 and INT8 are half the sparse figures in the NVIDIA specification archived by Dell."
   },
   {
     "id": "nvidia_H100_SXM", "name": "NVIDIA H100 SXM", "vendor": "NVIDIA", "released": "2022-03-22",
+    "series": "NVIDIA H100", "variant": "SXM · 80 GB",
     "segment": "Server", "memory_gb": 80, "bandwidth_gbps": 3350, "fp16_tflops": 989.5,
     "fp8_tflops": 1979, "link_gbps": 450, "int8_tops": 1979,
     "source": "https://www.nvidia.com/en-us/data-center/h100/",
@@ -265,19 +349,28 @@
     "release_source": "https://nvidianews.nvidia.com/news/nvidia-announces-major-updates-to-triton-inference-server-as-25-000-companies-worldwide-deploy-nvidia-ai-inference"
   },
   {
-    "id": "amd_MI250", "name": "AMD Instinct MI250", "vendor": "AMD", "released": "2021-11-08",
-    "segment": "Server", "memory_gb": 128, "bandwidth_gbps": 3200, "fp16_tflops": 362.1,
-    "fp8_tflops": 0, "link_gbps": 0, "int8_tops": 362.1,
-    "source": "https://www.amd.com/en/products/accelerators/instinct/mi200/mi250.html"
+    "id": "amd_MI250", "name": "AMD Instinct MI250 · per GCD (2 per module)", "vendor": "AMD", "released": "2021-11-08",
+    "segment": "Server", "memory_gb": 64, "bandwidth_gbps": 1600, "fp16_tflops": 181.05,
+    "fp8_tflops": 0, "link_gbps": 200, "int8_tops": 181.05,
+    "fp16_kind": "estimated matrix",
+    "source": "https://www.amd.com/en/products/accelerators/instinct/mi200/mi250.html",
+    "release_source": "https://www.amd.com/en/newsroom/press-releases/2021-11-8-new-amd-instinct-mi200-series-accelerators-bring-.html",
+    "compute_note": "ROCm sees two GPUs per module. Each gets half of 128 GB, 3.2 TB/s, 362.1 FP16 TFLOP/s and 362.1 INT8 TOPS. The 200 GB/s link connects the two dies in one direction.",
+    "estimate_source": "https://rocm.docs.amd.com/en/docs-6.2.2/conceptual/gpu-arch/mi250.html"
   },
   {
-    "id": "amd_MI250X", "name": "AMD Instinct MI250X", "vendor": "AMD", "released": "2021-11-08",
-    "segment": "Server", "memory_gb": 128, "bandwidth_gbps": 3200, "fp16_tflops": 383,
-    "fp8_tflops": 0, "link_gbps": 0, "int8_tops": 383,
-    "source": "https://www.amd.com/en/products/accelerators/instinct/mi200/mi250x.html"
+    "id": "amd_MI250X", "name": "AMD Instinct MI250X · per GCD (2 per module)", "vendor": "AMD", "released": "2021-11-08",
+    "segment": "Server", "memory_gb": 64, "bandwidth_gbps": 1600, "fp16_tflops": 191.5,
+    "fp8_tflops": 0, "link_gbps": 200, "int8_tops": 191.5,
+    "fp16_kind": "estimated matrix",
+    "source": "https://www.amd.com/en/products/accelerators/instinct/mi200/mi250x.html",
+    "release_source": "https://www.amd.com/en/newsroom/press-releases/2021-11-8-new-amd-instinct-mi200-series-accelerators-bring-.html",
+    "compute_note": "ROCm sees two GPUs per module. Each gets half of 128 GB, 3.2 TB/s, 383 FP16 TFLOP/s and 383 INT8 TOPS. The 200 GB/s link connects the two dies in one direction.",
+    "estimate_source": "https://rocm.docs.amd.com/en/docs-6.2.2/conceptual/gpu-arch/mi250.html"
   },
   {
     "id": "nvidia_A100_80G_PCIe", "name": "NVIDIA A100 PCIe 80 GB", "vendor": "NVIDIA", "released": "2021-06-28",
+    "series": "NVIDIA A100", "variant": "PCIe · 80 GB",
     "segment": "Server", "memory_gb": 80, "bandwidth_gbps": 1935, "fp16_tflops": 312,
     "fp8_tflops": 0, "link_gbps": 300, "int8_tops": 624,
     "source": "https://www.nvidia.com/en-us/data-center/a100/",
@@ -286,16 +379,20 @@
   {
     "id": "nvidia_RTX3070Ti", "name": "GeForce RTX 3070 Ti", "vendor": "NVIDIA", "released": "2021-05-31",
     "segment": "Consumer", "memory_gb": 8, "bandwidth_gbps": 608, "fp16_tflops": 87,
-    "fp8_tflops": 0, "link_gbps": 0, "int8_tops": 0,
-    "source": "https://en.wikipedia.org/wiki/GeForce_RTX_30_series",
-    "release_source": "https://www.nvidia.com/en-us/geforce/news/rtx-3080-ti-3070-ti-graphics-cards/"
+    "fp8_tflops": 0, "link_gbps": 0, "int8_tops": 174,
+    "fp16_kind": "matrix",
+    "source": "https://images.nvidia.com/aem-dam/Solutions/geforce/blackwell/nvidia-rtx-blackwell-gpu-architecture.pdf#page=52",
+    "release_source": "https://www.nvidia.com/en-us/geforce/news/rtx-3080-ti-3070-ti-graphics-cards/",
+    "compute_note": "Table 5: dense Tensor Core FP16 rate with FP16 accumulation."
   },
   {
-    "id": "nvidia_RTX3080Ti", "name": "GeForce RTX 3080 Ti", "vendor": "NVIDIA", "released": "2021-05-31",
-    "segment": "Consumer", "memory_gb": 12, "bandwidth_gbps": 912, "fp16_tflops": 136,
-    "fp8_tflops": 0, "link_gbps": 0, "int8_tops": 0,
-    "source": "https://en.wikipedia.org/wiki/GeForce_RTX_30_series",
-    "release_source": "https://www.nvidia.com/en-us/geforce/news/rtx-3080-ti-3070-ti-graphics-cards/"
+    "id": "nvidia_RTX3080Ti", "name": "GeForce RTX 3080 Ti 12 GB", "vendor": "NVIDIA", "released": "2021-05-31",
+    "segment": "Consumer", "memory_gb": 12, "bandwidth_gbps": 912, "fp16_tflops": 136.4,
+    "fp8_tflops": 0, "link_gbps": 0, "int8_tops": 272.8,
+    "fp16_kind": "matrix",
+    "source": "https://images.nvidia.com/aem-dam/Solutions/geforce/ada/nvidia-ada-gpu-architecture.pdf#page=33",
+    "release_source": "https://www.nvidia.com/en-us/geforce/news/rtx-3080-ti-3070-ti-graphics-cards/",
+    "compute_note": "Table 3: dense Tensor Core FP16 rate with FP16 accumulation."
   },
   {
     "id": "nvidia_A10", "name": "NVIDIA A10", "vendor": "NVIDIA", "released": "2021-04",
@@ -308,31 +405,42 @@
     "id": "nvidia_A16", "name": "NVIDIA A16 · per GPU (4 per card)", "vendor": "NVIDIA", "released": "2021-04",
     "segment": "Server", "memory_gb": 16, "bandwidth_gbps": 200, "fp16_tflops": 17.9,
     "fp8_tflops": 0, "link_gbps": 0, "int8_tops": 35.9,
-    "source": "https://lenovopress.lenovo.com/lp1815-thinksystem-nvidia-a16-64gb-gen4-pcie-passive-gpu",
-    "release_source": "https://forums.developer.nvidia.com/t/nvidia-a10-and-a16-launched/175338"
+    "source": "https://images.nvidia.com/content/Solutions/data-center/vgpu-a16-datasheet.pdf#page=1",
+    "release_source": "https://forums.developer.nvidia.com/t/nvidia-a10-and-a16-launched/175338",
+    "compute_note": "Per GPU. Each A16 board contains four GPUs with separate 16 GB memory pools."
   },
   {
     "id": "nvidia_A30", "name": "NVIDIA A30", "vendor": "NVIDIA", "released": "2021-04",
     "segment": "Server", "memory_gb": 24, "bandwidth_gbps": 933, "fp16_tflops": 165,
-    "fp8_tflops": 0, "link_gbps": 0, "int8_tops": 330,
+    "fp8_tflops": 0, "link_gbps": 100, "int8_tops": 330,
     "source": "https://www.nvidia.com/en-us/data-center/products/a30-gpu/",
-    "release_source": "https://nvidianews.nvidia.com/news/nvidia-sets-ai-inference-records-introduces-a30-and-a10-gpus-for-enterprise-servers"
+    "release_source": "https://nvidianews.nvidia.com/news/nvidia-sets-ai-inference-records-introduces-a30-and-a10-gpus-for-enterprise-servers",
+    "compute_note": "NVLink: 200 GB/s bidirectional, modeled as 100 GB/s one way."
   },
   {
     "id": "nvidia_RTX3060", "name": "GeForce RTX 3060 12 GB", "vendor": "NVIDIA", "released": "2021-01-12",
-    "segment": "Consumer", "memory_gb": 12, "bandwidth_gbps": 360, "fp16_tflops": 51.2,
-    "fp8_tflops": 0, "link_gbps": 0, "int8_tops": 0,
-    "source": "https://en.wikipedia.org/wiki/GeForce_RTX_30_series",
-    "release_source": "https://nvidianews.nvidia.com/news/nvidia-introduces-geforce-rtx-3060-next-generation-of-the-worlds-most-popular-gpu"
+    "segment": "Consumer", "memory_gb": 12, "bandwidth_gbps": 360, "fp16_tflops": 50.95,
+    "fp8_tflops": 0, "link_gbps": 0, "int8_tops": 101.9,
+    "fp16_kind": "estimated matrix",
+    "source": "https://www.nvidia.com/en-us/geforce/graphics-cards/30-series/rtx-3060-3060ti/",
+    "release_source": "https://nvidianews.nvidia.com/news/nvidia-introduces-geforce-rtx-3060-next-generation-of-the-worlds-most-popular-gpu",
+    "estimate_source": "https://www.nvidia.com/content/PDF/nvidia-ampere-ga-102-gpu-architecture-whitepaper-v2.1.pdf#page=25",
+    "board_source": "https://www.msi.com/Graphics-Card/GeForce-RTX-3060-GAMING-12G/Specification",
+    "compute_note": "12 GB board: 15 Gb/s × 192 bits ÷ 8 = 360 GB/s. At 1,777 MHz, 28 SMs × 512 dense FP16 FMAs per cycle × 2 operations per FMA gives 50.95 TFLOP/s. INT8 runs at twice that rate."
   },
   {
     "id": "amd_MI100", "name": "AMD Instinct MI100", "vendor": "AMD", "released": "2020-11-16",
     "segment": "Server", "memory_gb": 32, "bandwidth_gbps": 1200, "fp16_tflops": 184.6,
-    "fp8_tflops": 0, "link_gbps": 0, "int8_tops": 92.3,
-    "source": "https://www.amd.com/en/products/accelerators/instinct/mi100.html"
+    "fp8_tflops": 0, "link_gbps": 138, "int8_tops": 92.3,
+    "fp16_kind": "matrix",
+    "source": "https://www.amd.com/en/products/accelerators/instinct/mi100.html",
+    "release_source": "https://ir.amd.com/news-events/press-releases/detail/981/amd-announces-worlds-fastest-hpc-accelerator-for-scientific-research",
+    "compute_note": "Three 92 GB/s bidirectional Infinity Fabric links provide 138 GB/s in one direction.",
+    "estimate_source": "https://www.amd.com/content/dam/amd/en/documents/instinct-business-docs/product-briefs/instinct-mi100-brochure.pdf#page=2"
   },
   {
     "id": "nvidia_A100_80G", "name": "NVIDIA A100 SXM 80 GB", "vendor": "NVIDIA", "released": "2020-11-16",
+    "series": "NVIDIA A100", "variant": "SXM · 80 GB",
     "segment": "Server", "memory_gb": 80, "bandwidth_gbps": 2039, "fp16_tflops": 312,
     "fp8_tflops": 0, "link_gbps": 300, "int8_tops": 624,
     "source": "https://www.nvidia.com/en-us/data-center/a100/",
@@ -350,31 +458,40 @@
     "segment": "Workstation", "memory_gb": 48, "bandwidth_gbps": 768, "fp16_tflops": 154.8,
     "fp8_tflops": 0, "link_gbps": 56.25, "int8_tops": 309.7,
     "source": "https://images.nvidia.com/aem-dam/en-zz/Solutions/technologies/NVIDIA-ADA-GPU-PROVIZ-Architecture-Whitepaper_1.1.pdf",
-    "release_source": "https://www.storagereview.com/news/nvidia-rtx-a6000-a40-announced"
+    "release_source": "https://www.storagereview.com/news/nvidia-rtx-a6000-a40-announced",
+    "link_source": "https://www.nvidia.com/content/dam/en-zz/Solutions/design-visualization/quadro-product-literature/proviz-print-nvidia-rtx-a6000-datasheet-us-nvidia-1454980-r9-web%20%281%29.pdf#page=1"
   },
   {
     "id": "nvidia_RTX3070", "name": "GeForce RTX 3070", "vendor": "NVIDIA", "released": "2020-09-01",
     "segment": "Consumer", "memory_gb": 8, "bandwidth_gbps": 448, "fp16_tflops": 81.3,
-    "fp8_tflops": 0, "link_gbps": 0, "int8_tops": 0,
-    "source": "https://en.wikipedia.org/wiki/GeForce_RTX_30_series",
-    "release_source": "https://nvidianews.nvidia.com/news/nvidia-delivers-greatest-ever-generational-leap-in-performance-with-geforce-rtx-30-series-gpus"
+    "fp8_tflops": 0, "link_gbps": 0, "int8_tops": 162.5,
+    "fp16_kind": "matrix",
+    "source": "https://images.nvidia.com/aem-dam/Solutions/geforce/blackwell/nvidia-rtx-blackwell-gpu-architecture.pdf#page=55",
+    "release_source": "https://nvidianews.nvidia.com/news/nvidia-delivers-greatest-ever-generational-leap-in-performance-with-geforce-rtx-30-series-gpus",
+    "compute_note": "Table 6: dense Tensor Core FP16 rate with FP16 accumulation."
   },
   {
     "id": "nvidia_RTX3080", "name": "GeForce RTX 3080 10 GB", "vendor": "NVIDIA", "released": "2020-09-01",
-    "segment": "Consumer", "memory_gb": 10, "bandwidth_gbps": 760, "fp16_tflops": 119,
-    "fp8_tflops": 0, "link_gbps": 0, "int8_tops": 0,
-    "source": "https://en.wikipedia.org/wiki/GeForce_RTX_30_series",
-    "release_source": "https://nvidianews.nvidia.com/news/nvidia-delivers-greatest-ever-generational-leap-in-performance-with-geforce-rtx-30-series-gpus"
+    "segment": "Consumer", "memory_gb": 10, "bandwidth_gbps": 760, "fp16_tflops": 119.1,
+    "fp8_tflops": 0, "link_gbps": 0, "int8_tops": 238.1,
+    "fp16_kind": "matrix",
+    "source": "https://images.nvidia.com/aem-dam/Solutions/geforce/blackwell/nvidia-rtx-blackwell-gpu-architecture.pdf#page=50",
+    "release_source": "https://nvidianews.nvidia.com/news/nvidia-delivers-greatest-ever-generational-leap-in-performance-with-geforce-rtx-30-series-gpus",
+    "compute_note": "Table 4: dense Tensor Core FP16 rate with FP16 accumulation."
   },
   {
     "id": "nvidia_RTX3090", "name": "GeForce RTX 3090", "vendor": "NVIDIA", "released": "2020-09-01",
-    "segment": "Consumer", "memory_gb": 24, "bandwidth_gbps": 936, "fp16_tflops": 142,
-    "fp8_tflops": 0, "link_gbps": 56.25, "int8_tops": 0,
-    "source": "https://en.wikipedia.org/wiki/GeForce_RTX_30_series",
-    "release_source": "https://nvidianews.nvidia.com/news/nvidia-delivers-greatest-ever-generational-leap-in-performance-with-geforce-rtx-30-series-gpus"
+    "segment": "Consumer", "memory_gb": 24, "bandwidth_gbps": 936, "fp16_tflops": 142.3,
+    "fp8_tflops": 0, "link_gbps": 56.25, "int8_tops": 284.7,
+    "fp16_kind": "matrix",
+    "source": "https://images.nvidia.com/aem-dam/Solutions/geforce/blackwell/nvidia-rtx-blackwell-gpu-architecture.pdf#page=47",
+    "release_source": "https://nvidianews.nvidia.com/news/nvidia-delivers-greatest-ever-generational-leap-in-performance-with-geforce-rtx-30-series-gpus",
+    "compute_note": "Table 3: dense Tensor Core FP16 rate with FP16 accumulation. NVLink is 56.25 GB/s in each direction.",
+    "link_source": "https://www.nvidia.com/content/PDF/nvidia-ampere-ga-102-gpu-architecture-whitepaper-v2.1.pdf#page=8"
   },
   {
     "id": "nvidia_A100_40G", "name": "NVIDIA A100 SXM 40 GB", "vendor": "NVIDIA", "released": "2020-05-14",
+    "series": "NVIDIA A100", "variant": "SXM · 40 GB",
     "segment": "Server", "memory_gb": 40, "bandwidth_gbps": 1555, "fp16_tflops": 312,
     "fp8_tflops": 0, "link_gbps": 300, "int8_tops": 624,
     "source": "https://developer.nvidia.com/blog/nvidia-ampere-architecture-in-depth/",
@@ -388,18 +505,20 @@
     "release_source": "https://nvidianews.nvidia.com/news/new-nvidia-data-center-inference-platform-to-fuel-next-wave-of-ai-powered-services"
   },
   {
-    "id": "nvidia_V100", "name": "Tesla V100 PCIe 32 GB", "vendor": "NVIDIA", "released": "2018-03",
+    "id": "nvidia_V100", "name": "Tesla V100 PCIe 32 GB", "vendor": "NVIDIA", "released": "2018-03-27",
+    "series": "Tesla V100", "variant": "PCIe · 32 GB",
     "segment": "Server", "memory_gb": 32, "bandwidth_gbps": 900, "fp16_tflops": 112,
     "fp8_tflops": 0, "link_gbps": 0, "int8_tops": 0,
     "source": "https://images.nvidia.com/content/technologies/volta/pdf/volta-v100-datasheet.pdf#page=1",
-    "release_source": "https://images.nvidia.com/content/tesla/pdf/Tesla-V100-PCIe-Product-Brief.pdf#page=2"
+    "release_source": "https://nvidianews.nvidia.com/news/nvidia-boosts-worlds-leading-deep-learning-computing-platform-bringing-10x-performance-gain-in-six-months"
   },
   {
-    "id": "nvidia_V100_SXM2", "name": "Tesla V100 SXM2 32 GB", "vendor": "NVIDIA", "released": "2018-03",
+    "id": "nvidia_V100_SXM2", "name": "Tesla V100 SXM2 32 GB", "vendor": "NVIDIA", "released": "2018-03-27",
+    "series": "Tesla V100", "variant": "SXM2 · 32 GB",
     "segment": "Server", "memory_gb": 32, "bandwidth_gbps": 900, "fp16_tflops": 125,
     "fp8_tflops": 0, "link_gbps": 150, "int8_tops": 0,
     "source": "https://images.nvidia.com/content/technologies/volta/pdf/volta-v100-datasheet.pdf#page=1",
-    "release_source": "https://images.nvidia.com/content/tesla/pdf/Tesla-V100-PCIe-Product-Brief.pdf#page=2"
+    "release_source": "https://nvidianews.nvidia.com/news/nvidia-boosts-worlds-leading-deep-learning-computing-platform-bringing-10x-performance-gain-in-six-months"
   },
   {
     "id": "intel_Arc_B580", "name": "Intel Arc B580", "vendor": "Intel", "released": "2024-12-03",
@@ -408,7 +527,8 @@
     "fp16_kind": "estimated matrix",
     "source": "https://www.intel.com/content/www/us/en/products/sku/241598/intel-arc-b580-graphics/specifications.html",
     "release_source": "https://www.intel.com/content/www/us/en/newsroom/news/intel-launches-arc-b-series-graphics-cards.html",
-    "compute_note": "Dense XMX FP16 peak estimated at half Intel’s published INT8 TOPS, based on the 1:2 operation rate per cycle."
+    "compute_note": "Estimated XMX FP16 peak: 233 INT8 TOPS ÷ 2. Xe2 runs two INT8 operations per FP16 operation.",
+    "estimate_source": "https://cdrdv2-public.intel.com/824443/2024_Intel_Tech%20Tour%20TW_Lunar%20Lake%20Architecture%20Session%20Highlights-3.pdf#page=27"
   },
   {
     "id": "intel_Arc_B570", "name": "Intel Arc B570", "vendor": "Intel", "released": "2024-12-03",
@@ -417,7 +537,8 @@
     "fp16_kind": "estimated matrix",
     "source": "https://www.intel.com/content/www/us/en/products/sku/241676/intel-arc-b570-graphics/specifications.html",
     "release_source": "https://www.intel.com/content/www/us/en/newsroom/news/intel-launches-arc-b-series-graphics-cards.html",
-    "compute_note": "Dense XMX FP16 peak estimated at half Intel’s published INT8 TOPS, based on the 1:2 operation rate per cycle."
+    "compute_note": "Estimated XMX FP16 peak: 203 INT8 TOPS ÷ 2. Xe2 runs two INT8 operations per FP16 operation.",
+    "estimate_source": "https://cdrdv2-public.intel.com/824443/2024_Intel_Tech%20Tour%20TW_Lunar%20Lake%20Architecture%20Session%20Highlights-3.pdf#page=27"
   },
   {
     "id": "intel_Arc_A580", "name": "Intel Arc A580", "vendor": "Intel", "released": "2023-10-10",
@@ -426,25 +547,30 @@
     "fp16_kind": "estimated matrix",
     "source": "https://www.intel.com/content/www/us/en/products/sku/227961/intel-arc-a580-graphics/specifications.html",
     "release_source": "https://download.intel.com/newsroom/archive/2025/en-us-2023-10-10-intel-arc-a580-graphics-available-worldwide.pdf#page=1",
-    "compute_note": "Dense XMX FP16 peak estimated at half Intel’s published INT8 TOPS, based on the 1:2 operation rate per cycle."
+    "compute_note": "Estimated XMX FP16 peak: 197 INT8 TOPS ÷ 2. Xe-HPG runs two INT8 operations per FP16 operation.",
+    "estimate_source": "https://www.intel.com/content/www/us/en/developer/articles/technical/introduction-to-the-xe-hpg-architecture.html"
   },
   {
     "id": "intel_Arc_A770_16GB", "name": "Intel Arc A770 16 GB", "vendor": "Intel", "released": "2022-09-29",
+    "series": "Intel Arc A770", "variant": "16 GB",
     "segment": "Consumer", "memory_gb": 16, "bandwidth_gbps": 560, "fp16_tflops": 131,
     "fp8_tflops": 0, "link_gbps": 0, "int8_tops": 262,
     "fp16_kind": "estimated matrix",
     "source": "https://www.intel.com/content/www/us/en/products/sku/229151/intel-arc-a770-graphics-16gb/specifications.html",
     "release_source": "https://game.intel.com/stories/intel-arc-graphics-a7series-perf-per-dollar/",
-    "compute_note": "Dense XMX FP16 peak estimated at half Intel’s published INT8 TOPS, based on the 1:2 operation rate per cycle."
+    "compute_note": "Estimated XMX FP16 peak: 262 INT8 TOPS ÷ 2. Xe-HPG runs two INT8 operations per FP16 operation.",
+    "estimate_source": "https://www.intel.com/content/www/us/en/developer/articles/technical/introduction-to-the-xe-hpg-architecture.html"
   },
   {
     "id": "intel_Arc_A770_8GB", "name": "Intel Arc A770 8 GB", "vendor": "Intel", "released": "2022-09-29",
+    "series": "Intel Arc A770", "variant": "8 GB",
     "segment": "Consumer", "memory_gb": 8, "bandwidth_gbps": 512, "fp16_tflops": 131,
     "fp8_tflops": 0, "link_gbps": 0, "int8_tops": 262,
     "fp16_kind": "estimated matrix",
     "source": "https://www.intel.com/content/www/us/en/products/sku/227955/intel-arc-a770-graphics-8gb/specifications.html",
     "release_source": "https://game.intel.com/stories/intel-arc-graphics-a7series-perf-per-dollar/",
-    "compute_note": "Dense XMX FP16 peak estimated at half Intel’s published INT8 TOPS, based on the 1:2 operation rate per cycle."
+    "compute_note": "Estimated XMX FP16 peak: 262 INT8 TOPS ÷ 2. Xe-HPG runs two INT8 operations per FP16 operation.",
+    "estimate_source": "https://www.intel.com/content/www/us/en/developer/articles/technical/introduction-to-the-xe-hpg-architecture.html"
   },
   {
     "id": "intel_Arc_A750", "name": "Intel Arc A750", "vendor": "Intel", "released": "2022-09-29",
@@ -453,7 +579,8 @@
     "fp16_kind": "estimated matrix",
     "source": "https://www.intel.com/content/www/us/en/products/sku/227954/intel-arc-a750-graphics/specifications.html",
     "release_source": "https://game.intel.com/stories/intel-arc-graphics-a7series-perf-per-dollar/",
-    "compute_note": "Dense XMX FP16 peak estimated at half Intel’s published INT8 TOPS, based on the 1:2 operation rate per cycle."
+    "compute_note": "Estimated XMX FP16 peak: 229 INT8 TOPS ÷ 2. Xe-HPG runs two INT8 operations per FP16 operation.",
+    "estimate_source": "https://www.intel.com/content/www/us/en/developer/articles/technical/introduction-to-the-xe-hpg-architecture.html"
   },
   {
     "id": "intel_Arc_A310", "name": "Intel Arc A310", "vendor": "Intel", "released": "2022-09-28",
@@ -461,8 +588,11 @@
     "fp8_tflops": 0, "link_gbps": 0, "int8_tops": 52,
     "fp16_kind": "estimated matrix",
     "source": "https://www.intel.com/content/www/us/en/products/sku/227958/intel-arc-a310-graphics/specifications.html",
-    "release_source": "https://www.tomshardware.com/news/intel-arc-a310-quietly-goes-official",
-    "compute_note": "Dense XMX FP16 peak estimated at half Intel’s published INT8 TOPS, based on the 1:2 operation rate per cycle."
+    "release_source": "https://www.intel.com/content/www/us/en/products/sku/227958/intel-arc-a310-graphics/specifications.html",
+    "compute_note": "Estimated XMX FP16 peak: 52 INT8 TOPS ÷ 2. Xe-HPG runs two INT8 operations per FP16 operation.",
+    "estimate_source": "https://www.intel.com/content/www/us/en/developer/articles/technical/introduction-to-the-xe-hpg-architecture.html",
+    "date_evidence": "https://www.tomshardware.com/news/intel-arc-a310-quietly-goes-official",
+    "date_note": "Intel lists Q3 2022. The date is when the public specifications were reported."
   },
   {
     "id": "intel_Arc_A380", "name": "Intel Arc A380", "vendor": "Intel", "released": "2022-06-14",
@@ -471,7 +601,8 @@
     "fp16_kind": "estimated matrix",
     "source": "https://www.intel.com/content/www/us/en/products/sku/227959/intel-arc-a380-graphics/specifications.html",
     "release_source": "https://download.intel.com/newsroom/archive/2025/de-de-2022-06-14-intel-arc-a380-graphics-available-in-china.pdf#page=1",
-    "compute_note": "Dense XMX FP16 peak estimated at half Intel’s published INT8 TOPS, based on the 1:2 operation rate per cycle."
+    "compute_note": "Estimated XMX FP16 peak: 66 INT8 TOPS ÷ 2. Xe-HPG runs two INT8 operations per FP16 operation.",
+    "estimate_source": "https://www.intel.com/content/www/us/en/developer/articles/technical/introduction-to-the-xe-hpg-architecture.html"
   },
   {
     "id": "intel_Max_1550", "name": "Intel Data Center GPU Max 1550", "vendor": "Intel", "released": "2022-11-09",
@@ -480,7 +611,8 @@
     "fp16_kind": "estimated matrix",
     "source": "https://www.intel.com/content/www/us/en/products/sku/232873/intel-data-center-gpu-max-1550/specifications.html",
     "release_source": "https://download.intel.com/newsroom/archive/2025/en-us-2022-11-09-intel-max-series-brings-breakthrough-memory-bandwidth-and-performance-to-hpc-and-ai.pdf#page=1",
-    "compute_note": "Peak at the maximum dynamic clock: 1024 Xe-HPC XMX engines × 1.6 GHz × 512 FP16 or 1,024 INT8 operations per cycle."
+    "compute_note": "1,024 Xe-HPC XMX engines × 1.60 GHz max dynamic clock × 512 FP16 or 1,024 INT8 operations per cycle.",
+    "estimate_source": "https://www.intel.com/content/www/us/en/docs/oneapi/optimization-guide-gpu/2025-0/intel-xe-gpu-architecture.html"
   },
   {
     "id": "intel_Max_1100", "name": "Intel Data Center GPU Max 1100", "vendor": "Intel", "released": "2022-11-09",
@@ -489,12 +621,14 @@
     "fp16_kind": "estimated matrix",
     "source": "https://www.intel.com/content/www/us/en/products/sku/232876/intel-data-center-gpu-max-1100/specifications.html",
     "release_source": "https://download.intel.com/newsroom/archive/2025/en-us-2022-11-09-intel-max-series-brings-breakthrough-memory-bandwidth-and-performance-to-hpc-and-ai.pdf#page=1",
-    "compute_note": "Peak at the maximum dynamic clock: 448 Xe-HPC XMX engines × 1.55 GHz × 512 FP16 or 1,024 INT8 operations per cycle."
+    "compute_note": "448 Xe-HPC XMX engines × 1.55 GHz max dynamic clock × 512 FP16 or 1,024 INT8 operations per cycle.",
+    "estimate_source": "https://www.intel.com/content/www/us/en/docs/oneapi/optimization-guide-gpu/2025-0/intel-xe-gpu-architecture.html"
   },
   {
     "id": "intel_Flex_170", "name": "Intel Data Center GPU Flex 170", "vendor": "Intel", "released": "2022-08-24",
     "segment": "Server", "memory_gb": 16, "bandwidth_gbps": 576, "fp16_tflops": 128,
     "fp8_tflops": 0, "link_gbps": 0, "int8_tops": 256,
+    "fp16_kind": "matrix",
     "source": "https://cdrdv2-public.intel.com/784470/784470_Accelerate%20Media%20Processing%20with%20%E2%80%8B%20Intel%C2%AE%20Xeon%C2%AE%20Processor%20and%20%E2%80%8B%20Intel%C2%AE%20Data%20Center%20GPU%20Flex%20Series%E2%80%8B.pdf#page=9",
     "release_source": "https://download.intel.com/newsroom/archive/2025/en-us-2022-08-24-introducing-intel-data-center-gpu-flex-series-for-the-intelligent-visual-cloud.pdf#page=1",
     "compute_note": "Peak matrix throughput for one GPU, from Intel’s Flex Series specifications."
@@ -503,9 +637,10 @@
     "id": "intel_Flex_140", "name": "Intel Data Center GPU Flex 140 · per GPU (2 per card)", "vendor": "Intel", "released": "2022-08-24",
     "segment": "Server", "memory_gb": 6, "bandwidth_gbps": 168, "fp16_tflops": 26,
     "fp8_tflops": 0, "link_gbps": 0, "int8_tops": 52.5,
+    "fp16_kind": "estimated matrix",
     "source": "https://cdrdv2-public.intel.com/784470/784470_Accelerate%20Media%20Processing%20with%20%E2%80%8B%20Intel%C2%AE%20Xeon%C2%AE%20Processor%20and%20%E2%80%8B%20Intel%C2%AE%20Data%20Center%20GPU%20Flex%20Series%E2%80%8B.pdf#page=9",
     "release_source": "https://download.intel.com/newsroom/archive/2025/en-us-2022-08-24-introducing-intel-data-center-gpu-flex-series-for-the-intelligent-visual-cloud.pdf#page=1",
-    "compute_note": "Per GPU: half the board’s 12 GB, 336 GB/s, 52 FP16 TFLOP/s and 105 INT8 TOPS."
+    "compute_note": "The two GPUs split 12 GB, 336 GB/s, 52 FP16 TFLOP/s and 105 INT8 TOPS equally."
   },
   {
     "id": "amd_RX9060XT", "name": "AMD Radeon RX 9060 XT 16 GB", "vendor": "AMD", "released": "2025-05-20",
@@ -576,159 +711,200 @@
     "segment": "Consumer", "memory_gb": 16, "bandwidth_gbps": 68.25, "fp16_tflops": 5.22,
     "fp8_tflops": 0, "link_gbps": 0, "int8_tops": 0,
     "unified": true, "fp16_kind": "estimated vector",
-    "source": "https://www.cpu-monkey.com/en/igpu-apple_m1_8_core",
-    "release_source": "https://www.apple.com/newsroom/2020/11/apple-unleashes-m1/"
+    "source": "https://support.apple.com/en-us/111894",
+    "release_source": "https://www.apple.com/newsroom/2020/11/apple-unleashes-m1/",
+    "estimate_source": "https://www.cpu-monkey.com/en/igpu-apple_m1_8_core",
+    "compute_note": "CPU Monkey estimates FP16 vector throughput for this GPU. The estimate excludes the Neural Engine. The 68.25 GB/s memory bandwidth is also an estimate.",
+    "bandwidth_source": "https://en.wikipedia.org/wiki/Apple_M1"
   },
   {
     "id": "apple_M1_Pro_16GPU", "name": "Apple M1 Pro · 16-core GPU", "vendor": "Apple", "released": "2021-10-18",
     "segment": "Consumer", "memory_gb": 32, "bandwidth_gbps": 200, "fp16_tflops": 10.6,
     "fp8_tflops": 0, "link_gbps": 0, "int8_tops": 0,
     "unified": true, "fp16_kind": "estimated vector",
-    "source": "https://www.cpu-monkey.com/en/igpu-apple_m1_pro_16_core",
-    "release_source": "https://www.apple.com/newsroom/2021/10/introducing-m1-pro-and-m1-max-the-most-powerful-chips-apple-has-ever-built/"
+    "source": "https://support.apple.com/en-us/111901",
+    "release_source": "https://www.apple.com/newsroom/2021/10/introducing-m1-pro-and-m1-max-the-most-powerful-chips-apple-has-ever-built/",
+    "estimate_source": "https://www.cpu-monkey.com/en/igpu-apple_m1_pro_16_core",
+    "compute_note": "CPU Monkey estimates FP16 vector throughput for this GPU. The estimate excludes the Neural Engine."
   },
   {
     "id": "apple_M1_Max_32GPU", "name": "Apple M1 Max · 32-core GPU", "vendor": "Apple", "released": "2021-10-18",
     "segment": "Consumer", "memory_gb": 64, "bandwidth_gbps": 400, "fp16_tflops": 21.2,
     "fp8_tflops": 0, "link_gbps": 0, "int8_tops": 0,
     "unified": true, "fp16_kind": "estimated vector",
-    "source": "https://www.cpu-monkey.com/en/igpu-apple_m1_max_32_core",
-    "release_source": "https://www.apple.com/newsroom/2021/10/introducing-m1-pro-and-m1-max-the-most-powerful-chips-apple-has-ever-built/"
+    "source": "https://support.apple.com/en-us/111901",
+    "release_source": "https://www.apple.com/newsroom/2021/10/introducing-m1-pro-and-m1-max-the-most-powerful-chips-apple-has-ever-built/",
+    "estimate_source": "https://www.cpu-monkey.com/en/igpu-apple_m1_max_32_core",
+    "compute_note": "CPU Monkey estimates FP16 vector throughput for this GPU. The estimate excludes the Neural Engine."
   },
   {
     "id": "apple_M1_Ultra_64GPU", "name": "Apple M1 Ultra · 64-core GPU", "vendor": "Apple", "released": "2022-03-08",
     "segment": "Consumer", "memory_gb": 128, "bandwidth_gbps": 800, "fp16_tflops": 42.4,
     "fp8_tflops": 0, "link_gbps": 0, "int8_tops": 0,
     "unified": true, "fp16_kind": "estimated vector",
-    "source": "https://www.cpu-monkey.com/en/igpu-apple_m1_ultra_64_core",
-    "release_source": "https://www.apple.com/newsroom/2022/03/apple-unveils-m1-ultra-the-worlds-most-powerful-chip-for-a-personal-computer/"
+    "source": "https://support.apple.com/en-us/111900",
+    "release_source": "https://www.apple.com/newsroom/2022/03/apple-unveils-m1-ultra-the-worlds-most-powerful-chip-for-a-personal-computer/",
+    "estimate_source": "https://www.cpu-monkey.com/en/igpu-apple_m1_ultra_64_core",
+    "compute_note": "CPU Monkey estimates FP16 vector throughput for this GPU. The estimate excludes the Neural Engine."
   },
   {
     "id": "apple_M2_10GPU", "name": "Apple M2 · 10-core GPU", "vendor": "Apple", "released": "2022-06-06",
     "segment": "Consumer", "memory_gb": 24, "bandwidth_gbps": 100, "fp16_tflops": 7.1,
     "fp8_tflops": 0, "link_gbps": 0, "int8_tops": 0,
     "unified": true, "fp16_kind": "estimated vector",
-    "source": "https://www.cpu-monkey.com/en/igpu-apple_m2_10_core",
-    "release_source": "https://www.apple.com/newsroom/2022/06/apple-unveils-m2-with-breakthrough-performance-and-capabilities/"
+    "source": "https://support.apple.com/en-us/111837",
+    "release_source": "https://www.apple.com/newsroom/2022/06/apple-unveils-m2-with-breakthrough-performance-and-capabilities/",
+    "estimate_source": "https://www.cpu-monkey.com/en/igpu-apple_m2_10_core",
+    "compute_note": "CPU Monkey estimates FP16 vector throughput for this GPU. The estimate excludes the Neural Engine."
   },
   {
     "id": "apple_M2_Pro_19GPU", "name": "Apple M2 Pro · 19-core GPU", "vendor": "Apple", "released": "2023-01-17",
     "segment": "Consumer", "memory_gb": 32, "bandwidth_gbps": 200, "fp16_tflops": 13.49,
     "fp8_tflops": 0, "link_gbps": 0, "int8_tops": 0,
     "unified": true, "fp16_kind": "estimated vector",
-    "source": "https://www.cpu-monkey.com/en/igpu-apple_m2_pro_19_core",
-    "release_source": "https://www.apple.com/newsroom/2023/01/apple-unveils-m2-pro-and-m2-max-next-generation-chips-for-next-level-workflows/"
+    "source": "https://support.apple.com/en-us/111837",
+    "release_source": "https://www.apple.com/newsroom/2023/01/apple-unveils-m2-pro-and-m2-max-next-generation-chips-for-next-level-workflows/",
+    "estimate_source": "https://www.cpu-monkey.com/en/igpu-apple_m2_pro_19_core",
+    "compute_note": "CPU Monkey estimates FP16 vector throughput for this GPU. The estimate excludes the Neural Engine."
   },
   {
     "id": "apple_M2_Max_38GPU", "name": "Apple M2 Max · 38-core GPU", "vendor": "Apple", "released": "2023-01-17",
     "segment": "Consumer", "memory_gb": 96, "bandwidth_gbps": 400, "fp16_tflops": 26.98,
     "fp8_tflops": 0, "link_gbps": 0, "int8_tops": 0,
     "unified": true, "fp16_kind": "estimated vector",
-    "source": "https://www.cpu-monkey.com/en/igpu-apple_m2_max_38_core",
-    "release_source": "https://www.apple.com/newsroom/2023/01/apple-unveils-m2-pro-and-m2-max-next-generation-chips-for-next-level-workflows/"
+    "source": "https://support.apple.com/en-us/111835",
+    "release_source": "https://www.apple.com/newsroom/2023/01/apple-unveils-m2-pro-and-m2-max-next-generation-chips-for-next-level-workflows/",
+    "estimate_source": "https://www.cpu-monkey.com/en/igpu-apple_m2_max_38_core",
+    "compute_note": "CPU Monkey estimates FP16 vector throughput for this GPU. The estimate excludes the Neural Engine."
   },
   {
     "id": "apple_M2_Ultra_76GPU", "name": "Apple M2 Ultra · 76-core GPU", "vendor": "Apple", "released": "2023-06-05",
     "segment": "Consumer", "memory_gb": 192, "bandwidth_gbps": 800, "fp16_tflops": 53.96,
     "fp8_tflops": 0, "link_gbps": 0, "int8_tops": 0,
     "unified": true, "fp16_kind": "estimated vector",
-    "source": "https://www.cpu-monkey.com/en/igpu-apple_m2_ultra_76_core",
-    "release_source": "https://www.apple.com/newsroom/2023/06/apple-introduces-m2-ultra/"
+    "source": "https://support.apple.com/en-us/111835",
+    "release_source": "https://www.apple.com/newsroom/2023/06/apple-introduces-m2-ultra/",
+    "estimate_source": "https://www.cpu-monkey.com/en/igpu-apple_m2_ultra_76_core",
+    "compute_note": "CPU Monkey estimates FP16 vector throughput for this GPU. The estimate excludes the Neural Engine."
   },
   {
     "id": "apple_M3_10GPU", "name": "Apple M3 · 10-core GPU", "vendor": "Apple", "released": "2023-10-30",
     "segment": "Consumer", "memory_gb": 24, "bandwidth_gbps": 100, "fp16_tflops": 7.1,
     "fp8_tflops": 0, "link_gbps": 0, "int8_tops": 0,
     "unified": true, "fp16_kind": "estimated vector",
-    "source": "https://www.cpu-monkey.com/en/igpu-apple_m3_10_core",
-    "release_source": "https://www.apple.com/newsroom/2023/10/apple-unveils-m3-m3-pro-and-m3-max-the-most-advanced-chips-for-a-personal-computer/"
+    "source": "https://support.apple.com/en-us/117735",
+    "release_source": "https://www.apple.com/newsroom/2023/10/apple-unveils-m3-m3-pro-and-m3-max-the-most-advanced-chips-for-a-personal-computer/",
+    "estimate_source": "https://www.cpu-monkey.com/en/igpu-apple_m3_10_core",
+    "compute_note": "CPU Monkey estimates FP16 vector throughput for this GPU. The estimate excludes the Neural Engine."
   },
   {
     "id": "apple_M3_Pro_18GPU", "name": "Apple M3 Pro · 18-core GPU", "vendor": "Apple", "released": "2023-10-30",
     "segment": "Consumer", "memory_gb": 36, "bandwidth_gbps": 150, "fp16_tflops": 12.78,
     "fp8_tflops": 0, "link_gbps": 0, "int8_tops": 0,
     "unified": true, "fp16_kind": "estimated vector",
-    "source": "https://www.cpu-monkey.com/en/igpu-apple_m3_pro_18_core",
-    "release_source": "https://www.apple.com/newsroom/2023/10/apple-unveils-m3-m3-pro-and-m3-max-the-most-advanced-chips-for-a-personal-computer/"
+    "source": "https://support.apple.com/en-us/117737",
+    "release_source": "https://www.apple.com/newsroom/2023/10/apple-unveils-m3-m3-pro-and-m3-max-the-most-advanced-chips-for-a-personal-computer/",
+    "estimate_source": "https://www.cpu-monkey.com/en/igpu-apple_m3_pro_18_core",
+    "compute_note": "CPU Monkey estimates FP16 vector throughput for this GPU. The estimate excludes the Neural Engine."
   },
   {
     "id": "apple_M3_Max_40GPU", "name": "Apple M3 Max · 40-core GPU", "vendor": "Apple", "released": "2023-10-30",
     "segment": "Consumer", "memory_gb": 128, "bandwidth_gbps": 400, "fp16_tflops": 28.4,
     "fp8_tflops": 0, "link_gbps": 0, "int8_tops": 0,
     "unified": true, "fp16_kind": "estimated vector",
-    "source": "https://www.cpu-monkey.com/en/igpu-apple_m3_max_40_core",
-    "release_source": "https://www.apple.com/newsroom/2023/10/apple-unveils-m3-m3-pro-and-m3-max-the-most-advanced-chips-for-a-personal-computer/"
+    "source": "https://support.apple.com/en-us/117737",
+    "release_source": "https://www.apple.com/newsroom/2023/10/apple-unveils-m3-m3-pro-and-m3-max-the-most-advanced-chips-for-a-personal-computer/",
+    "estimate_source": "https://www.cpu-monkey.com/en/igpu-apple_m3_max_40_core",
+    "compute_note": "CPU Monkey estimates FP16 vector throughput for this GPU. The estimate excludes the Neural Engine."
   },
   {
     "id": "apple_M3_Ultra_80GPU", "name": "Apple M3 Ultra · 80-core GPU", "vendor": "Apple", "released": "2025-03-05",
     "segment": "Consumer", "memory_gb": 512, "bandwidth_gbps": 819, "fp16_tflops": 56.8,
     "fp8_tflops": 0, "link_gbps": 0, "int8_tops": 0,
     "unified": true, "fp16_kind": "estimated vector",
-    "source": "https://www.cpu-monkey.com/en/igpu-apple_m3_ultra_80_core",
-    "release_source": "https://www.apple.com/newsroom/2025/03/apple-unveils-new-mac-studio-the-most-powerful-mac-ever/"
+    "source": "https://support.apple.com/en-us/122211",
+    "release_source": "https://www.apple.com/newsroom/2025/03/apple-unveils-new-mac-studio-the-most-powerful-mac-ever/",
+    "estimate_source": "https://www.cpu-monkey.com/en/igpu-apple_m3_ultra_80_core",
+    "compute_note": "CPU Monkey estimates FP16 vector throughput for this GPU. The estimate excludes the Neural Engine. Apple listed 512 GB of unified memory at launch."
   },
   {
     "id": "apple_M4_10GPU", "name": "Apple M4 · 10-core GPU", "vendor": "Apple", "released": "2024-05-07",
     "segment": "Consumer", "memory_gb": 32, "bandwidth_gbps": 120, "fp16_tflops": 8.52,
     "fp8_tflops": 0, "link_gbps": 0, "int8_tops": 0,
     "unified": true, "fp16_kind": "estimated vector",
-    "source": "https://www.cpu-monkey.com/en/igpu-apple_m4_10_core",
-    "release_source": "https://www.apple.com/newsroom/2024/05/apple-introduces-m4-chip/"
+    "source": "https://support.apple.com/en-us/121555",
+    "release_source": "https://www.apple.com/newsroom/2024/05/apple-introduces-m4-chip/",
+    "estimate_source": "https://www.cpu-monkey.com/en/igpu-apple_m4_10_core",
+    "compute_note": "CPU Monkey estimates FP16 vector throughput for this GPU. The estimate excludes the Neural Engine."
   },
   {
-    "id": "apple_M4_Pro_20GPU", "name": "Apple M4 Pro · 20-core GPU", "vendor": "Apple", "released": "2024-10-30",
+    "id": "apple_M4_Pro_20GPU", "name": "Apple M4 Pro · 20-core GPU", "vendor": "Apple", "released": "2024-10-29",
     "segment": "Consumer", "memory_gb": 64, "bandwidth_gbps": 273, "fp16_tflops": 16.03,
     "fp8_tflops": 0, "link_gbps": 0, "int8_tops": 0,
     "unified": true, "fp16_kind": "estimated vector",
-    "source": "https://www.cpu-monkey.com/en/igpu-apple_m4_pro_20_core",
-    "release_source": "https://www.apple.com/newsroom/2024/10/apple-introduces-m4-pro-and-m4-max/"
+    "source": "https://support.apple.com/en-us/121555",
+    "release_source": "https://www.apple.com/newsroom/2024/10/apples-new-mac-mini-is-more-mighty-more-mini-and-built-for-apple-intelligence/",
+    "estimate_source": "https://www.cpu-monkey.com/en/igpu-apple_m4_pro_20_core",
+    "compute_note": "CPU Monkey estimates FP16 vector throughput for this GPU. The estimate excludes the Neural Engine."
   },
   {
     "id": "apple_M4_Max_40GPU", "name": "Apple M4 Max · 40-core GPU", "vendor": "Apple", "released": "2024-10-30",
     "segment": "Consumer", "memory_gb": 128, "bandwidth_gbps": 546, "fp16_tflops": 34.08,
     "fp8_tflops": 0, "link_gbps": 0, "int8_tops": 0,
     "unified": true, "fp16_kind": "estimated vector",
-    "source": "https://www.cpu-monkey.com/en/igpu-apple_m4_max_40_core",
-    "release_source": "https://www.apple.com/newsroom/2024/10/apple-introduces-m4-pro-and-m4-max/"
+    "source": "https://support.apple.com/en-us/122211",
+    "release_source": "https://www.apple.com/newsroom/2024/10/apple-introduces-m4-pro-and-m4-max/",
+    "estimate_source": "https://www.cpu-monkey.com/en/igpu-apple_m4_max_40_core",
+    "compute_note": "CPU Monkey estimates FP16 vector throughput for this GPU. The estimate excludes the Neural Engine."
   },
   {
     "id": "apple_M5_10GPU", "name": "Apple M5 · 10-core GPU", "vendor": "Apple", "released": "2025-10-15",
     "segment": "Consumer", "memory_gb": 32, "bandwidth_gbps": 153, "fp16_tflops": 8.29,
     "fp8_tflops": 0, "link_gbps": 0, "int8_tops": 0,
     "unified": true, "fp16_kind": "estimated vector",
-    "source": "https://www.cpu-monkey.com/en/igpu-apple_m5_10_core",
-    "release_source": "https://www.apple.com/newsroom/2025/10/apple-unleashes-m5-the-next-big-leap-in-ai-performance-for-apple-silicon/"
+    "source": "https://support.apple.com/en-us/125405",
+    "release_source": "https://www.apple.com/newsroom/2025/10/apple-unleashes-m5-the-next-big-leap-in-ai-performance-for-apple-silicon/",
+    "estimate_source": "https://www.cpu-monkey.com/en/igpu-apple_m5_10_core",
+    "compute_note": "CPU Monkey estimates FP16 vector throughput for this GPU. The estimate excludes the Neural Engine."
   },
   {
     "id": "apple_M5_Pro_20GPU", "name": "Apple M5 Pro · 20-core GPU", "vendor": "Apple", "released": "2026-03-03",
     "segment": "Consumer", "memory_gb": 64, "bandwidth_gbps": 307, "fp16_tflops": 20.53,
     "fp8_tflops": 0, "link_gbps": 0, "int8_tops": 0,
     "unified": true, "fp16_kind": "estimated vector",
-    "source": "https://www.cpu-monkey.com/en/igpu-apple_m5_pro_20_core",
-    "release_source": "https://www.apple.com/newsroom/2026/03/apple-debuts-m5-pro-and-m5-max-to-supercharge-the-most-demanding-pro-workflows/"
+    "source": "https://support.apple.com/en-us/126319",
+    "release_source": "https://www.apple.com/newsroom/2026/03/apple-debuts-m5-pro-and-m5-max-to-supercharge-the-most-demanding-pro-workflows/",
+    "estimate_source": "https://www.cpu-monkey.com/en/igpu-apple_m5_pro_20_core",
+    "compute_note": "CPU Monkey estimates FP16 vector throughput for this GPU. The estimate excludes the Neural Engine."
   },
   {
     "id": "apple_M5_Max_40GPU", "name": "Apple M5 Max · 40-core GPU", "vendor": "Apple", "released": "2026-03-03",
     "segment": "Consumer", "memory_gb": 128, "bandwidth_gbps": 614, "fp16_tflops": 33.18,
     "fp8_tflops": 0, "link_gbps": 0, "int8_tops": 0,
     "unified": true, "fp16_kind": "estimated vector",
-    "source": "https://www.cpu-monkey.com/en/igpu-apple_m5_max_40_core",
-    "release_source": "https://www.apple.com/newsroom/2026/03/apple-debuts-m5-pro-and-m5-max-to-supercharge-the-most-demanding-pro-workflows/"
+    "source": "https://support.apple.com/en-us/126319",
+    "release_source": "https://www.apple.com/newsroom/2026/03/apple-debuts-m5-pro-and-m5-max-to-supercharge-the-most-demanding-pro-workflows/",
+    "estimate_source": "https://www.cpu-monkey.com/en/igpu-apple_m5_max_40_core",
+    "compute_note": "CPU Monkey estimates FP16 vector throughput for this GPU. The estimate excludes the Neural Engine."
   },
   {
     "id": "apple_M5_Ultra_64GPU", "name": "Apple M5 Ultra · 64-core GPU", "vendor": "Apple", "released": "2026-08-25",
-    "segment": "Consumer", "memory_gb": 192, "bandwidth_gbps": 1200, "fp16_tflops": 65.6,
+    "segment": "Consumer", "memory_gb": 96, "bandwidth_gbps": 1200, "fp16_tflops": 65.6,
     "fp8_tflops": 0, "link_gbps": 0, "int8_tops": 0,
     "unified": true, "fp16_kind": "estimated vector",
-    "source": "https://www.cpu-monkey.com/en/igpu-apple_m5_ultra_64_core",
-    "release_source": "https://www.apple.com/newsroom/2026/08/apple-introduces-m6-and-m5-ultra-for-a-big-leap-in-performance-and-ai-compute/"
+    "source": "https://support.apple.com/en-us/128107",
+    "release_source": "https://www.apple.com/newsroom/2026/08/apple-introduces-m6-and-m5-ultra-for-a-big-leap-in-performance-and-ai-compute/",
+    "estimate_source": "https://www.cpu-monkey.com/en/igpu-apple_m5_ultra_64_core",
+    "compute_note": "CPU Monkey estimates FP16 vector throughput for this GPU. The estimate excludes the Neural Engine. This is the 96 GB Mac Studio configuration tested by Apple."
   },
   {
     "id": "apple_M6_12GPU", "name": "Apple M6 · 12-core GPU", "vendor": "Apple", "released": "2026-08-25",
     "segment": "Consumer", "memory_gb": 32, "bandwidth_gbps": 170, "fp16_tflops": 12.31,
     "fp8_tflops": 0, "link_gbps": 0, "int8_tops": 0,
     "unified": true, "fp16_kind": "estimated vector",
-    "source": "https://www.cpu-monkey.com/en/igpu-apple_m6_12_core",
-    "release_source": "https://www.apple.com/newsroom/2026/08/apple-introduces-m6-and-m5-ultra-for-a-big-leap-in-performance-and-ai-compute/"
+    "source": "https://support.apple.com/en-us/128108",
+    "release_source": "https://www.apple.com/newsroom/2026/08/apple-introduces-m6-and-m5-ultra-for-a-big-leap-in-performance-and-ai-compute/",
+    "estimate_source": "https://www.cpu-monkey.com/en/igpu-apple_m6_12_core",
+    "compute_note": "CPU Monkey estimates FP16 vector throughput for this GPU. The estimate excludes the Neural Engine."
   }
 ]
