@@ -19,3 +19,15 @@ def test_dense_mlp_graph_matches_costs(monkeypatch, name, params, flash):
     for stage in ("prefill", "decode"):
         assert "gate_proj" not in results[stage]
         assert set(results[stage]) - {"lm_head"} == set(graph) - {"input", "output"}
+
+
+def test_request_state_is_not_shared(llama):
+    from get_model_graph import get_analyer, _template
+    _template.cache_clear()
+    first = get_analyer(llama.model_id, llama.hardware, None)
+    second = get_analyer(llama.model_id, llama.hardware, None)
+    first.analyze(64, 1)
+    second.analyze(16, 3)
+    assert first.seqlen == 64
+    assert first.results is not second.results
+    _template.cache_clear()

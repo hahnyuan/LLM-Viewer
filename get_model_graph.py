@@ -1,34 +1,23 @@
-from transformers import AutoTokenizer, AutoConfig, AutoModelForCausalLM
-import importlib
-import os
-from hardwares.hardware_params import hardware_params
+from copy import copy
+from functools import lru_cache
+
 from model_analyzer import ModelAnalyzer
 from utils import str_number
 import numpy as np
 import re
 from backend_settings import avaliable_model_ids_sources
 
-config_cache = {}
+@lru_cache(maxsize=128)
+def _template(model_id, hardware, config_path):
+    return ModelAnalyzer(
+        model_id, hardware, config_path,
+        source=avaliable_model_ids_sources[model_id]["source"],
+    )
 
 
 def get_analyer(model_id, hardware, config_path) -> ModelAnalyzer:
-    config = f"{model_id}_{hardware}_{config_path}"
-    if config not in config_cache:
-        config_cache[config] = ModelAnalyzer(
-            model_id,
-            hardware,
-            config_path,
-            source=avaliable_model_ids_sources[model_id]["source"],
-        )
-    return config_cache[config]
-
-
-# def get_model_config(model_id,config_path):
-#     if model_id not in config_cache:
-#         model_config = AutoConfig.from_pretrained(model_id, trust_remote_code=True)
-#         config = importlib.import_module(config_path.replace("/", ".").replace(".py", ""))
-#         config_cache[model_id] = model_config,config
-#     return config_cache[model_id]
+    # Share the read-only config, but never mutable per-request results/settings.
+    return copy(_template(model_id, hardware, config_path))
 
 
 def get_quant_bit(dtype):
