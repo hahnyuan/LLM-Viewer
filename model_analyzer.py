@@ -197,7 +197,8 @@ class ModelAnalyzer:
         num_key_value_heads = config.get_num_key_value_heads(model_params)
         num_hidden_layers = config.get_num_hidden_layers(model_params)
 
-        for name, (ic, oc) in config.get_linear_layers(model_params, tp_size).items():
+        linear_layers = config.get_linear_layers(model_params, tp_size)
+        for name, (ic, oc) in linear_layers.items():
             # for linear layers
             is_kv_proj = name in ["k_proj", "v_proj"]
             is_normal_proj = not is_kv_proj
@@ -315,16 +316,18 @@ class ModelAnalyzer:
                 load_kv_cache=0,
                 store_kv_cache=0,
             )
-        for name in ["mlp_act"]:
+        # Gated MLP: SiLU (negate, exp, add, reciprocal, multiply)
+        # then multiply by the other branch. GELU uses a 5-op approximation.
+        gated = "gate_proj" in linear_layers
+        activation = getattr(model_params, "activation_function", "gelu")
+        activation_ops = 6 if gated else (1 if activation == "relu" else 5)
+        for stage, tokens in (("decode", 1), ("prefill", seqlen)):
+            elements = batchsize * tokens * linear_layers["up_proj"][1]
             self._analyze_to_results(
-                "decode",
-                name,
-                OPs=batchsize * hidden_size * 1 * 2,
-                load_weight=0,
-                load_act=batchsize * hidden_size * 1 * a_byte * 2,
-                store_act=batchsize * hidden_size * 1 * a_byte,
-                load_kv_cache=0,
-                store_kv_cache=0,
+                stage, "mlp_act",
+                OPs=elements * activation_ops,
+                load_act=elements * a_byte * (2 if gated else 1),
+                store_act=elements * a_byte,
             )
 
         # for prefill
@@ -401,17 +404,6 @@ class ModelAnalyzer:
                 OPs=batchsize * hidden_size * seqlen * 1,
                 load_weight=0,
                 load_act=batchsize * hidden_size * seqlen * a_byte,
-                store_act=batchsize * hidden_size * seqlen * a_byte,
-                load_kv_cache=0,
-                store_kv_cache=0,
-            )
-        for name in ["mlp_act"]:
-            self._analyze_to_results(
-                "prefill",
-                name,
-                OPs=batchsize * hidden_size * seqlen * 1 * 2,
-                load_weight=0,
-                load_act=batchsize * hidden_size * seqlen * a_byte * 2,
                 store_act=batchsize * hidden_size * seqlen * a_byte,
                 load_kv_cache=0,
                 store_kv_cache=0,

@@ -22,20 +22,10 @@ def get_vocab_size(model_params):
 def get_norm_layers(model_params):
     return ["attn_norm", "mlp_norm"]
 
-def post_process(model_params,args):
-    hiddensize=get_hidden_size(model_params)
-    vocab_size=get_vocab_size(model_params)
-    layers=[]
-    for stage in ["prefill", "decode"]:
-        layers.append({
-            'name': 'lm_head',
-            'stage':stage,
-            'OPs':args['batchsize']*hiddensize*vocab_size*1,
-            'load_weight':hiddensize*vocab_size *args['w_byte'],
-            'load_act':hiddensize*args['a_byte'],
-            'store_act':vocab_size*args['a_byte'],
-        })
-    return layers
+def post_process(model_params, args):
+    from output_projection import lm_head
+    return lm_head(get_hidden_size(model_params), get_vocab_size(model_params), args)
+
 
 def get_linear_layers(model_params, tp_size: int):    
     hidden_size=get_hidden_size(model_params)
