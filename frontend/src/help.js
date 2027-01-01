@@ -35,7 +35,7 @@ function showHelp(target) {
 }
 
 export function explainFields(container) {
-  for (const field of container.querySelectorAll('input, select')) {
+  for (const field of container.querySelectorAll('input, select, button[data-picker]')) {
     const {name, id, value} = field
     const key = name === 'stage' ? value :
       name === 'link_gbps' && field.form?.id === 'custom' ? 'device_link' : name || id

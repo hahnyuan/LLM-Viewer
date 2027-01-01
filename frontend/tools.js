@@ -2,7 +2,7 @@ import { createServer, request } from 'node:http'
 import { sections } from './src/reference.js'
 import { cpSync, readFile, rmSync, writeFileSync } from 'node:fs'
 
-const assets = ['index.html', 'mark.svg', 'src/style.css', 'src/app.js', 'src/charts.js', 'src/reference.js', 'src/help.js', 'src/reports.js']
+const assets = ['index.html', 'mark.svg', 'src/style.css', 'src/app.js', 'src/charts.js', 'src/reference.js', 'src/help.js', 'src/picker.js', 'src/reports.js']
 const command = process.argv[2]
 const api = new URL(process.env.API_ORIGIN || 'http://127.0.0.1:5050')
 const port = Number(process.env.PORT || 5173)

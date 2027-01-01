@@ -60,7 +60,6 @@ button, input, select {
   background: var(--panel);
 }
 input, select { width: 100%; height: 38px; text-overflow: ellipsis }
-select[multiple] { height: 104px }
 select { padding-right: 3px }
 button {
   display: inline-flex;
@@ -425,4 +424,66 @@ dialog .spread { margin-bottom:18px }
   #settings .switch { margin:12px 0 2px }
   #settings .segmented { margin-bottom:9px }
   #parallelism > label, #settings .row + .row { margin-top:8px }
+}
+
+.picker-field {
+  height:38px; justify-content:space-between; padding-inline:10px; font-weight:480;
+  text-align:left; color:var(--text); box-shadow:none
+}
+.picker-field span { overflow:hidden; text-overflow:ellipsis }
+.picker-field .icon, .picker-search .icon { color:var(--sub) }
+.picker-field:hover { border-color:var(--accent) }
+.picker-field:hover .icon { color:var(--accent) }
+.picker {
+  width:min(820px,94vw); max-width:none; padding:0;
+  height:min(680px,88dvh); max-height:94dvh; overflow:hidden;
+  box-shadow:0 24px 80px #03131f33
+}
+.picker[open] { display:grid; grid-template-rows:auto minmax(0,1fr) auto }
+body:has(.picker[open]) { overflow:hidden }
+.picker-top { border-bottom:1px solid var(--line); padding:18px 22px }
+.picker-top .spread { margin-bottom:14px }
+.picker h2 { font-size:19px; letter-spacing:-.02em }
+.picker button { box-shadow:none }
+.picker-close { font-size:22px; font-weight:400; border:0; width:32px; height:32px; color:var(--sub) }
+.picker-close:hover, .vendors button:hover, .choice:hover { background:var(--bg) }
+.picker-search { position:relative }
+.picker-search .icon { position:absolute; top:12px; left:13px }
+.picker-search input { height:42px; padding-inline:40px 12px; background:var(--bg); font-size:14px }
+.picker-search input:focus { outline:none; border-color:var(--accent); box-shadow:0 0 0 3px var(--tint) }
+.picker-body { display:grid; grid-template-columns:186px minmax(0,1fr); min-height:0 }
+.vendors, .choices { overflow-y:auto; overscroll-behavior:contain; scrollbar-width:thin; scrollbar-color:var(--edge) transparent }
+.vendors { border-right:1px solid var(--line); padding:12px }
+.vendors button { width:100%; border:0; justify-content:start; color:var(--sub); margin-block:1px; white-space:normal; text-align:left }
+.picker button[aria-pressed=true] { background:var(--tint); color:var(--accent) }
+.picker button:focus-visible { outline-offset:-3px }
+.choice {
+  width:100%; display:grid; grid-template-columns:minmax(0,1fr) auto 18px; gap:18px;
+  padding:13px 20px; border:0; border-radius:0; border-bottom:1px solid var(--line);
+  white-space:normal; text-align:left; overflow-wrap:anywhere; font-size:14px
+}
+.choice small { margin-top:4px }
+.choice-spec { font:12px var(--mono); text-align:right }
+.choice-spec small { font-size:11px }
+.pick-check { color:var(--accent); font-weight:bold; text-align:center }
+.pick-check.square { border:1px solid var(--edge); border-radius:4px; width:18px; height:18px; line-height:16px }
+.choice[aria-pressed=true] .square { background:var(--accent); color:var(--panel); border-color:transparent }
+.picker-empty { display:grid; gap:12px; padding:64px 16px; text-align:center; color:var(--sub) }
+.picker-foot {
+  display:flex; align-items:center; gap:16px; min-height:52px; padding:10px 22px;
+  border-top:1px solid var(--line); color:var(--sub); font-size:13px
+}
+.picker-foot [role=status] { margin-right:auto }
+@media (max-width:680px) {
+  .picker { height:min(88dvh,720px) }
+  .picker-top { padding:12px 14px }
+  .picker-top .spread { margin-bottom:10px }
+  .picker-search input { font-size:16px }
+  .picker-body { grid-template-columns:minmax(0,1fr); grid-template-rows:auto minmax(0,1fr) }
+  .vendors { display:flex; overflow-x:auto; padding:8px; border:0; border-bottom:1px solid var(--line) }
+  .vendors button { width:auto; flex:none; padding:7px 10px; white-space:nowrap }
+  .choice { gap:10px; padding:13px 14px; font-size:13px }
+  .picker-foot { padding:10px 14px; gap:9px; font-size:12px }
+  .picker-foot button { font-size:12px }
+  .picker-foot small { display:none }
 }

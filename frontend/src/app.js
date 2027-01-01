@@ -1,6 +1,7 @@
 import { html, bytes, time, number, network, networkBlocks, graph, operatorDetails, operators, memory, memoryAdvice, memoryIcon, precisionCode, roofline, timeline } from './charts.js'
 
 import {explainFields, hideHelp, renderDocs} from './help.js'
+import {openPicker, pickerField} from './picker.js'
 import {reportCache} from './reports.js'
 
 const $ = selector => document.querySelector(selector)
@@ -43,6 +44,8 @@ let blocks = [], overview = true
 let page = 'analysis', layer = 0, selected = 0, zoom = 'auto'
 let comparisons = [], pinned = [], sweepKey = 'batch', sweepValues = '1, 2, 4, 8, 16, 32'
 
+let sweepDevices = ['nvidia_H100_SXM', 'nvidia_H200', 'nvidia_B200']
+
 function notice(message) {
   clearTimeout(noticeTimer)
   $('#toast').textContent = message
@@ -79,15 +82,6 @@ function byVendor(items) {
   return groups
 }
 
-function presetOptions(items, selected) {
-  const ids = new Set(Array.isArray(selected) ? selected : [selected])
-  return Array.from(byVendor(items), ([vendor, presets]) =>
-    `<optgroup label="${html(vendor)}">${presets.map(item => {
-      const date = item.released ? ' · ' + item.released.slice(0, 7) : ''
-      return `<option value="${html(item.id)}" ${ids.has(item.id) ? 'selected' : ''}>${html(item.name + date)}</option>`
-    }).join('')}</optgroup>`).join('')
-}
-
 function options(items, current) {
   return items.map(item => {
     const id = item.id ?? item
@@ -96,8 +90,36 @@ function options(items, current) {
 }
 
 function chooser(key, label, items, current) {
-  const markup = key === 'model' || key === 'hardware' ? presetOptions(items, current) : options(items, current)
-  return `<label>${label}<select name="${key}">${markup}</select></label>`
+  return `<label>${label}<select name="${key}">${options(items, current)}</select></label>`
+}
+
+function selectPreset(key) {
+  hideHelp()
+  const multi = key === 'devices'
+  const hw = device(config)
+  const items = key === 'model' ? catalog.models : catalog.hardware
+  const includeCustom = key === 'hardware' && typeof config.hardware === 'object'
+  const current = key === 'model' ? config.model : hw.id
+  openPicker({
+    key,
+    items:includeCustom ? [hw, ...items] : items,
+    selected:multi ? sweepDevices : [current],
+    onPick(ids) {
+      if (multi) {
+        sweepDevices = ids
+        request?.abort()
+        comparisons = []
+        compare()
+      } else {
+        if (ids[0] === current) return
+        config[key] = ids[0]
+        if (!model(config).vision) config.image_size = 0
+        configuration()
+        analyze()
+      }
+      document.querySelector(`[data-picker="${key}"]`)?.focus({preventScroll:true})
+    }
+  })
 }
 
 const utilization = {
@@ -113,8 +135,8 @@ function configuration() {
   controls.innerHTML = `
     <form id="settings">
       <div class="spread"><h2>${icon('tune')} Configuration</h2><button class="link" type="button" data-action="reset">Reset</button></div>
-      ${chooser('model', 'Model', catalog.models, c.model)}
-      ${chooser('hardware', 'Hardware', custom ? [hw, ...catalog.hardware] : catalog.hardware, hw.id)}
+      ${pickerField('model', 'Model', model(c).name)}
+      ${pickerField('hardware', 'Hardware', hw.name)}
       <button class="link" type="button" data-action="custom">${custom ? 'Edit custom device' : '+ Custom device'}</button>
       <fieldset><legend>Inference</legend>
         <div class="segmented">${['chat','prefill','decode'].map(s =>
@@ -166,8 +188,6 @@ function readSettings() {
     else config[key] = key === 'stage' ? value : Number(value)
   }
   config.flash = data.has('flash')
-  config.model = data.get('model')
-  if (data.get('hardware') !== device(config).id) config.hardware = data.get('hardware')
   if (!model(config).vision) config.image_size = 0
   return true
 }
@@ -338,8 +358,7 @@ function compare() {
       <form id="sweep" class="row">
         ${chooser('axis','Vary',choices.map(([id,name])=>({id,name})),sweepKey)}
         ${sweepKey === 'hardware' ?
-          `<label>Devices<select name="devices" multiple required>${presetOptions(catalog.hardware,
-            ['nvidia_H100_SXM', 'nvidia_H200', 'nvidia_B200'])}</select></label>` :
+          pickerField('devices', 'Devices', sweepDevices.map(id => byId(catalog.hardware, id).name).join(', ')) :
           `<label>Values separated by commas<input name="values" value="${html(sweepValues)}" required></label>`}
         <button class="primary">Run sweep →</button>
       </form>
@@ -376,7 +395,7 @@ async function sweep(form) {
   const data = new FormData(form)
   const hw = sweepKey === 'hardware'
   sweepValues = data.get('values') ?? sweepValues
-  const values = hw ? data.getAll('devices') : sweepValues.split(',').map(v => Number(v.trim()))
+  const values = hw ? sweepDevices : sweepValues.split(',').map(v => Number(v.trim()))
   const output = $('#comparisons')
   request?.abort()
   comparisons = []
@@ -553,6 +572,7 @@ function initial() {
 }
 
 function navigate() {
+  document.querySelector('dialog.picker[open]')?.close()
   hideHelp()
   request?.abort()
   busy(false)
@@ -650,6 +670,7 @@ document.addEventListener('click', e => {
   if (!target) return
   const d = target.dataset
   if (target.id === 'theme') theme(document.documentElement.dataset.theme !== 'dark')
+  else if (d.picker) selectPreset(d.picker)
   else if (d.action) action(d.action)
   else if (d.file) download(d.file)
   else if (d.block != null) chooseLayer(+d.block)
@@ -713,7 +734,7 @@ document.addEventListener('change', e => {
   }
   if (el.form?.id === 'settings' && readSettings()) {
     if (el.name === 'precision') Object.assign(config, precisionPresets.get(el.value))
-    if (['stage','model','hardware','precision','w_bits','a_bits','kv_bits'].includes(el.name)) {
+    if (['stage','precision','w_bits','a_bits','kv_bits'].includes(el.name)) {
       configuration()
       if (el.tagName === 'SELECT') $('#settings').elements.namedItem(el.name)?.focus({preventScroll:true})
     }
