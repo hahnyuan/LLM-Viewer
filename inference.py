@@ -8,6 +8,9 @@ from devices import ALIASES, DEVICES, resolve
 from operators import Trace, shape
 
 
+# Packed widths describe storage and traffic; the hardware profile supplies peak rates.
+BIT_WIDTHS = (*range(1, 17), 32)
+
 DEFAULTS = dict(stage="chat", prompt=2048, output=128, batch=1, flash=True,
                 tp=1, ep=1, pp=1, dp=1, image_size=0, w_bits=16, a_bits=16,
                 kv_bits=16, link_gbps=0, link_us=0, compute_efficiency=1,
@@ -30,8 +33,8 @@ def settings(request, model):
     if s["stage"] not in ("prefill", "decode", "chat") or type(s["flash"]) is not bool:
         raise ValueError("Check stage and flash settings")
     for k in ("w_bits", "a_bits", "kv_bits"):
-        if type(s[k]) is not int or s[k] not in (1, 2, 4, 8, 16, 32):
-            raise ValueError(f"Unsupported precision: {k}")
+        if type(s[k]) is not int or s[k] not in BIT_WIDTHS:
+            raise ValueError(f"{k} must be an integer from 1 to 16, or 32")
     tp = s["tp"]
     if s["image_size"] and not model.get("vision"):
         raise ValueError("This model has no vision encoder")
@@ -269,4 +272,5 @@ def catalog():
                            context=model["context"], kinds=sorted({x["kind"] for x in model["layers"]}),
                            vision=bool(model.get("vision")), params=total["params"],
                            active_params=total["active_params"]))
-    return dict(models=models, hardware=list(DEVICES.values()), hardware_aliases=ALIASES)
+    return dict(models=models, hardware=list(DEVICES.values()), hardware_aliases=ALIASES,
+                bit_widths=list(BIT_WIDTHS))
