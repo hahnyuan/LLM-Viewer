@@ -1,6 +1,5 @@
 """Offline inference shapes. Presets contain the relevant fields from each source config."""
-import json
-from pathlib import Path
+from presets import load_presets
 
 
 def _first(config, *keys, default=None):
@@ -266,7 +265,7 @@ def parse_config(raw: dict) -> dict:
 
 def _catalog():
     models = {}
-    for entry in json.loads(Path(__file__).with_name("models.json").read_text(encoding="utf-8")):
+    for entry in load_presets("models.json").values():
         raw = entry.pop("config")
         models[entry["id"]] = {**parse_config(raw), **entry}
     return models

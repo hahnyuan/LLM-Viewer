@@ -1,6 +1,9 @@
 [
   {
     "id": "Amazon-FMR/Ergo",
+    "vendor": "Amazon",
+    "released": "2026-12-01",
+    "release_source": "https://artificialanalysis.ai/models/amazon-ergo",
     "name": "Amazon Ergo",
     "family": "Ergo",
     "source": "https://huggingface.co/Amazon-FMR/Ergo/blob/main/config.json",
@@ -30,6 +33,9 @@
   },
   {
     "id": "deepseek-ai/DeepSeek-V4.1-Flash-1214",
+    "vendor": "DeepSeek",
+    "released": "2026-12-14",
+    "release_source": "https://artificialanalysis.ai/models/deepseek-v4-1-flash",
     "name": "DeepSeek V4.1 Flash 1214",
     "family": "DeepSeek",
     "source": "https://huggingface.co/deepseek-ai/DeepSeek-V4.1-Flash-1214/blob/main/config.json",
@@ -75,6 +81,9 @@
   },
   {
     "id": "zai-org/GLM-5.4",
+    "vendor": "Z.ai",
+    "released": "2026-12-02",
+    "release_source": "https://artificialanalysis.ai/models/glm-5-4",
     "name": "GLM-5.4",
     "family": "GLM",
     "source": "https://huggingface.co/zai-org/GLM-5.4/blob/main/config.json",
@@ -124,6 +133,9 @@
   },
   {
     "id": "thinkingmachines/Inkling-2-Small",
+    "vendor": "Thinking Machines Lab",
+    "released": "2026-11-05",
+    "release_source": "https://artificialanalysis.ai/models/inkling-2-small",
     "name": "Inkling 2 Small",
     "family": "Inkling",
     "source": "https://huggingface.co/thinkingmachines/Inkling-2-Small/blob/main/config.json",
@@ -158,6 +170,9 @@
   },
   {
     "id": "IFM/K2-Horizon-375B-A23B",
+    "vendor": "Institute of Foundation Models",
+    "released": "2026-09-03",
+    "release_source": "https://artificialanalysis.ai/models/k2-horizon-375b-a23b",
     "name": "K2 Horizon 375B A23B",
     "family": "K2 Horizon",
     "source": "https://huggingface.co/IFM/K2-Horizon-375B-A23B/blob/main/config.json",
@@ -185,6 +200,9 @@
   },
   {
     "id": "moonshotai/Kimi-K3.1-Pro",
+    "vendor": "Moonshot AI",
+    "released": "2026-10-23",
+    "release_source": "https://artificialanalysis.ai/models/kimi-k3-1-pro",
     "name": "Kimi K3.1 Pro",
     "family": "Kimi",
     "source": "https://huggingface.co/moonshotai/Kimi-K3.1-Pro/blob/main/config.json",
@@ -240,6 +258,9 @@
   },
   {
     "id": "inclusionAI/Ling-3.3-flash",
+    "vendor": "InclusionAI",
+    "released": "2026-12-25",
+    "release_source": "https://artificialanalysis.ai/models/ling-3-3-flash",
     "name": "Ling 3.3 Flash",
     "family": "Ling",
     "source": "https://huggingface.co/inclusionAI/Ling-3.3-flash/blob/main/config.json",
@@ -289,6 +310,9 @@
   },
   {
     "id": "mistralai/NemoChonk-Flash-422B-A24B-Preview",
+    "vendor": "Mistral AI",
+    "released": "2026-12-17",
+    "release_source": "https://artificialanalysis.ai/models/mistral-5-0-flash",
     "name": "Mistral 5 Flash Preview",
     "family": "Mistral",
     "source": "https://huggingface.co/mistralai/NemoChonk-Flash-422B-A24B-Preview/blob/main/params.json",
@@ -337,6 +361,9 @@
   },
   {
     "id": "meta-models/Muse-Glimmer-1.5-30B",
+    "vendor": "Meta",
+    "released": "2026-12-18",
+    "release_source": "https://artificialanalysis.ai/models/muse-glimmer-1-5",
     "name": "Muse Glimmer 1.5 30B",
     "family": "Muse",
     "source": "https://huggingface.co/meta-models/Muse-Glimmer-1.5-30B/blob/main/config.json",
@@ -370,6 +397,9 @@
   },
   {
     "id": "nvidia/NVIDIA-Nemotron-3.5-Super-VL-120B-A12B-BF16",
+    "vendor": "NVIDIA",
+    "released": "2026-10-15",
+    "release_source": "https://artificialanalysis.ai/models/nemotron-3-5-super-vl",
     "name": "Nemotron 3.5 Super VL 120B",
     "family": "Nemotron",
     "source": "https://huggingface.co/nvidia/NVIDIA-Nemotron-3.5-Super-VL-120B-A12B-BF16/blob/main/config.json",
@@ -414,6 +444,9 @@
   },
   {
     "id": "Qwen/Qwen4-35B-A3B",
+    "vendor": "Alibaba",
+    "released": "2026-12-04",
+    "release_source": "https://artificialanalysis.ai/models/qwen4-35b-a3b",
     "name": "Qwen4 35B A3B",
     "family": "Qwen",
     "source": "https://huggingface.co/Qwen/Qwen4-35B-A3B/blob/main/config.json",
@@ -459,6 +492,9 @@
   },
   {
     "id": "reflection/Beam-1.0-501B-A23B",
+    "vendor": "Reflection AI",
+    "released": "2026-10-16",
+    "release_source": "https://artificialanalysis.ai/models/reflection-beam",
     "name": "Reflection Beam 1.0 501B",
     "family": "Beam",
     "source": "https://huggingface.co/reflection/Beam-1.0-501B-A23B/blob/main/config.json",
@@ -485,6 +521,9 @@
   },
   {
     "id": "XingChen-AGI/Xing4.1-Flash",
+    "vendor": "China Telecom AI",
+    "released": "2026-12-30",
+    "release_source": "https://artificialanalysis.ai/models/xing4-1-flash",
     "name": "Xing4.1 Flash",
     "family": "Xing",
     "source": "https://huggingface.co/XingChen-AGI/Xing4.1-Flash/blob/main/config.json",
@@ -519,6 +558,9 @@
   },
   {
     "id": "EleutherAI/gpt-j-6B",
+    "vendor": "EleutherAI",
+    "released": "2021-06-08",
+    "release_source": "https://github.com/EleutherAI/website-legacy/blob/master/content/faq.md",
     "name": "gpt-j-6B",
     "family": "GPT-J",
     "source": "https://huggingface.co/EleutherAI/gpt-j-6B/blob/main/config.json",
@@ -534,6 +576,9 @@
   },
   {
     "id": "THUDM/chatglm3-6b",
+    "vendor": "Z.ai",
+    "released": "2023-10-27",
+    "release_source": "https://github.com/zai-org/ChatGLM3/commit/bd5bfb247316f4cff396a4c079217da40c6c772d",
     "name": "chatglm3-6b",
     "family": "ChatGLM",
     "source": "https://huggingface.co/THUDM/chatglm3-6b/blob/main/config.json",
@@ -551,6 +596,9 @@
   },
   {
     "id": "facebook/opt-125m",
+    "vendor": "Meta",
+    "released": "2022-05-03",
+    "release_source": "https://ai.meta.com/blog/democratizing-access-to-large-scale-language-models-with-opt-175b/",
     "name": "opt-125m",
     "family": "OPT",
     "source": "https://huggingface.co/facebook/opt-125m/blob/main/config.json",
@@ -566,6 +614,9 @@
   },
   {
     "id": "facebook/opt-1.3b",
+    "vendor": "Meta",
+    "released": "2022-05-03",
+    "release_source": "https://ai.meta.com/blog/democratizing-access-to-large-scale-language-models-with-opt-175b/",
     "name": "opt-1.3b",
     "family": "OPT",
     "source": "https://huggingface.co/facebook/opt-1.3b/blob/main/config.json",
@@ -581,6 +632,9 @@
   },
   {
     "id": "facebook/opt-2.7b",
+    "vendor": "Meta",
+    "released": "2022-05-03",
+    "release_source": "https://ai.meta.com/blog/democratizing-access-to-large-scale-language-models-with-opt-175b/",
     "name": "opt-2.7b",
     "family": "OPT",
     "source": "https://huggingface.co/facebook/opt-2.7b/blob/main/config.json",
@@ -596,6 +650,9 @@
   },
   {
     "id": "facebook/opt-6.7b",
+    "vendor": "Meta",
+    "released": "2022-05-03",
+    "release_source": "https://ai.meta.com/blog/democratizing-access-to-large-scale-language-models-with-opt-175b/",
     "name": "opt-6.7b",
     "family": "OPT",
     "source": "https://huggingface.co/facebook/opt-6.7b/blob/main/config.json",
@@ -611,6 +668,9 @@
   },
   {
     "id": "facebook/opt-30b",
+    "vendor": "Meta",
+    "released": "2022-05-03",
+    "release_source": "https://ai.meta.com/blog/democratizing-access-to-large-scale-language-models-with-opt-175b/",
     "name": "opt-30b",
     "family": "OPT",
     "source": "https://huggingface.co/facebook/opt-30b/blob/main/config.json",
@@ -626,6 +686,9 @@
   },
   {
     "id": "facebook/opt-66b",
+    "vendor": "Meta",
+    "released": "2022-06-22",
+    "release_source": "https://github.com/facebookresearch/metaseq/pull/171",
     "name": "opt-66b",
     "family": "OPT",
     "source": "https://huggingface.co/facebook/opt-66b/blob/main/config.json",
@@ -641,6 +704,9 @@
   },
   {
     "id": "Qwen/Qwen2.5-7B-Instruct",
+    "vendor": "Alibaba",
+    "released": "2024-09-19",
+    "release_source": "https://qwenlm.github.io/blog/qwen2.5/",
     "name": "Qwen2.5-7B-Instruct",
     "family": "Qwen",
     "source": "https://huggingface.co/Qwen/Qwen2.5-7B-Instruct/blob/main/config.json",
@@ -660,6 +726,9 @@
   },
   {
     "id": "Qwen/Qwen3-8B",
+    "vendor": "Alibaba",
+    "released": "2025-04-29",
+    "release_source": "https://github.com/QwenLM/Qwen3#news",
     "name": "Qwen3-8B",
     "family": "Qwen",
     "source": "https://huggingface.co/Qwen/Qwen3-8B/blob/main/config.json",
@@ -679,6 +748,9 @@
   },
   {
     "id": "Qwen/Qwen3-30B-A3B",
+    "vendor": "Alibaba",
+    "released": "2025-04-29",
+    "release_source": "https://github.com/QwenLM/Qwen3#news",
     "name": "Qwen3-30B-A3B",
     "family": "Qwen",
     "source": "https://huggingface.co/Qwen/Qwen3-30B-A3B/blob/main/config.json",
@@ -703,6 +775,9 @@
   },
   {
     "id": "Qwen/Qwen3-235B-A22B",
+    "vendor": "Alibaba",
+    "released": "2025-04-29",
+    "release_source": "https://github.com/QwenLM/Qwen3#news",
     "name": "Qwen3-235B-A22B",
     "family": "Qwen",
     "source": "https://huggingface.co/Qwen/Qwen3-235B-A22B/blob/main/config.json",
@@ -727,6 +802,9 @@
   },
   {
     "id": "Qwen/Qwen3.5-35B-A3B",
+    "vendor": "Alibaba",
+    "released": "2026-02-24",
+    "release_source": "https://github.com/QwenLM/Qwen3.5#news",
     "name": "Qwen3.5-35B-A3B",
     "family": "Qwen",
     "source": "https://huggingface.co/Qwen/Qwen3.5-35B-A3B/blob/main/config.json",
@@ -766,6 +844,9 @@
   },
   {
     "id": "Qwen/Qwen3.5-27B",
+    "vendor": "Alibaba",
+    "released": "2026-02-24",
+    "release_source": "https://github.com/QwenLM/Qwen3.5#news",
     "name": "Qwen3.5-27B",
     "family": "Qwen",
     "source": "https://huggingface.co/Qwen/Qwen3.5-27B/blob/main/config.json",
@@ -802,6 +883,9 @@
   },
   {
     "id": "Qwen/Qwen3-VL-8B-Instruct",
+    "vendor": "Alibaba",
+    "released": "2025-10-15",
+    "release_source": "https://github.com/QwenLM/Qwen3-VL#news",
     "name": "Qwen3-VL-8B-Instruct",
     "family": "Qwen",
     "source": "https://huggingface.co/Qwen/Qwen3-VL-8B-Instruct/blob/main/config.json",
@@ -831,6 +915,9 @@
   },
   {
     "id": "Qwen/Qwen2.5-VL-7B-Instruct",
+    "vendor": "Alibaba",
+    "released": "2025-01-28",
+    "release_source": "https://github.com/QwenLM/Qwen3-VL#news",
     "name": "Qwen2.5-VL-7B-Instruct",
     "family": "Qwen",
     "source": "https://huggingface.co/Qwen/Qwen2.5-VL-7B-Instruct/blob/main/config.json",
@@ -858,6 +945,9 @@
   },
   {
     "id": "deepseek-ai/DeepSeek-V3",
+    "vendor": "DeepSeek",
+    "released": "2024-12-26",
+    "release_source": "https://api-docs.deepseek.com/news/news1226",
     "name": "DeepSeek-V3",
     "family": "DeepSeek",
     "source": "https://huggingface.co/deepseek-ai/DeepSeek-V3/blob/main/config.json",
@@ -886,6 +976,9 @@
   },
   {
     "id": "deepseek-ai/DeepSeek-R1",
+    "vendor": "DeepSeek",
+    "released": "2025-01-20",
+    "release_source": "https://api-docs.deepseek.com/news/news250120",
     "name": "DeepSeek-R1",
     "family": "DeepSeek",
     "source": "https://huggingface.co/deepseek-ai/DeepSeek-R1/blob/main/config.json",
@@ -914,6 +1007,9 @@
   },
   {
     "id": "deepseek-ai/DeepSeek-V3.2",
+    "vendor": "DeepSeek",
+    "released": "2025-12-01",
+    "release_source": "https://api-docs.deepseek.com/news/news251201",
     "name": "DeepSeek-V3.2",
     "family": "DeepSeek",
     "source": "https://huggingface.co/deepseek-ai/DeepSeek-V3.2/blob/main/config.json",
@@ -945,6 +1041,9 @@
   },
   {
     "id": "deepseek-ai/DeepSeek-V4-Flash",
+    "vendor": "DeepSeek",
+    "released": "2026-04-24",
+    "release_source": "https://api-docs.deepseek.com/news/news260424",
     "name": "DeepSeek-V4-Flash",
     "family": "DeepSeek",
     "source": "https://huggingface.co/deepseek-ai/DeepSeek-V4-Flash/blob/main/config.json",
@@ -975,6 +1074,9 @@
   },
   {
     "id": "mistralai/Mistral-7B-v0.1",
+    "vendor": "Mistral AI",
+    "released": "2023-09-27",
+    "release_source": "https://mistral.ai/news/announcing-mistral-7b",
     "name": "Mistral-7B-v0.1",
     "family": "Mistral",
     "source": "https://huggingface.co/mistralai/Mistral-7B-v0.1/blob/main/config.json",
@@ -993,6 +1095,9 @@
   },
   {
     "id": "mistralai/Mixtral-8x7B-v0.1",
+    "vendor": "Mistral AI",
+    "released": "2023-12-08",
+    "release_source": "https://x.com/MistralAI/status/1733150512395038967",
     "name": "Mixtral-8x7B-v0.1",
     "family": "Mixtral",
     "source": "https://huggingface.co/mistralai/Mixtral-8x7B-v0.1/blob/main/config.json",
@@ -1012,6 +1117,9 @@
   },
   {
     "id": "llava-hf/llava-1.5-7b-hf",
+    "vendor": "LLaVA",
+    "released": "2023-10-05",
+    "release_source": "https://github.com/haotian-liu/LLaVA#release",
     "name": "llava-1.5-7b-hf",
     "family": "LLaVA",
     "source": "https://huggingface.co/llava-hf/llava-1.5-7b-hf/blob/main/config.json",
@@ -1034,6 +1142,9 @@
   },
   {
     "id": "openai/gpt-oss-20b",
+    "vendor": "OpenAI",
+    "released": "2025-08-05",
+    "release_source": "https://openai.com/index/introducing-gpt-oss/",
     "name": "gpt-oss-20b",
     "family": "GPT-OSS",
     "source": "https://huggingface.co/openai/gpt-oss-20b/blob/main/config.json",
@@ -1056,6 +1167,9 @@
   },
   {
     "id": "openai/gpt-oss-120b",
+    "vendor": "OpenAI",
+    "released": "2025-08-05",
+    "release_source": "https://openai.com/index/introducing-gpt-oss/",
     "name": "gpt-oss-120b",
     "family": "GPT-OSS",
     "source": "https://huggingface.co/openai/gpt-oss-120b/blob/main/config.json",
@@ -1078,6 +1192,9 @@
   },
   {
     "id": "moonshotai/Kimi-K2.5",
+    "vendor": "Moonshot AI",
+    "released": "2026-01-27",
+    "release_source": "https://www.kimi.com/en/blog/kimi-k2-5",
     "name": "Kimi-K2.5",
     "family": "Kimi",
     "source": "https://huggingface.co/moonshotai/Kimi-K2.5/blob/main/config.json",
@@ -1118,6 +1235,9 @@
   },
   {
     "id": "zai-org/GLM-5",
+    "vendor": "Z.ai",
+    "released": "2026-02-11",
+    "release_source": "https://artificialanalysis.ai/models/glm-5",
     "name": "GLM-5",
     "family": "GLM",
     "source": "https://huggingface.co/zai-org/GLM-5/blob/main/config.json",
@@ -1150,6 +1270,9 @@
   },
   {
     "id": "deepseek-ai/DeepSeek-V2",
+    "vendor": "DeepSeek",
+    "released": "2024-05-06",
+    "release_source": "https://github.com/deepseek-ai/DeepSeek-V2#2-news",
     "name": "DeepSeek-V2",
     "family": "DeepSeek",
     "source": "https://huggingface.co/deepseek-ai/DeepSeek-V2/blob/main/config.json",
@@ -1178,6 +1301,9 @@
   },
   {
     "id": "mistralai/Mixtral-8x22B-v0.1",
+    "vendor": "Mistral AI",
+    "released": "2024-04-10",
+    "release_source": "https://x.com/MistralAI/status/1777869263778291896",
     "name": "Mixtral-8x22B-v0.1",
     "family": "Mixtral",
     "source": "https://huggingface.co/mistralai/Mixtral-8x22B-v0.1/blob/main/config.json",
@@ -1197,6 +1323,9 @@
   },
   {
     "id": "moonshotai/Kimi-K2-Instruct",
+    "vendor": "Moonshot AI",
+    "released": "2025-07-11",
+    "release_source": "https://www.kimi.com/en/blog/kimi-k2",
     "name": "Kimi-K2-Instruct",
     "family": "Kimi",
     "source": "https://huggingface.co/moonshotai/Kimi-K2-Instruct/blob/main/config.json",
@@ -1225,6 +1354,9 @@
   },
   {
     "id": "zai-org/GLM-4.5",
+    "vendor": "Z.ai",
+    "released": "2025-07-28",
+    "release_source": "https://z.ai/blog/glm-4.5",
     "name": "GLM-4.5",
     "family": "GLM",
     "source": "https://huggingface.co/zai-org/GLM-4.5/blob/main/config.json",
@@ -1248,6 +1380,9 @@
   },
   {
     "id": "Qwen/Qwen3.5-397B-A17B",
+    "vendor": "Alibaba",
+    "released": "2026-02-16",
+    "release_source": "https://github.com/QwenLM/Qwen3.5#news",
     "name": "Qwen3.5-397B-A17B",
     "family": "Qwen",
     "source": "https://huggingface.co/Qwen/Qwen3.5-397B-A17B/blob/main/config.json",
@@ -1287,6 +1422,9 @@
   },
   {
     "id": "google/gemma-3-4b-it",
+    "vendor": "Google",
+    "released": "2025-03-12",
+    "release_source": "https://blog.google/innovation-and-ai/technology/developers-tools/gemma-3/",
     "name": "gemma-3-4b-it",
     "family": "Gemma",
     "source": "https://huggingface.co/google/gemma-3-4b-it/blob/main/config.json",
@@ -1316,6 +1454,9 @@
   },
   {
     "id": "google/gemma-3-27b-it",
+    "vendor": "Google",
+    "released": "2025-03-12",
+    "release_source": "https://blog.google/innovation-and-ai/technology/developers-tools/gemma-3/",
     "name": "gemma-3-27b-it",
     "family": "Gemma",
     "source": "https://huggingface.co/google/gemma-3-27b-it/blob/main/config.json",
@@ -1345,6 +1486,9 @@
   },
   {
     "id": "google/gemma-2-9b-it",
+    "vendor": "Google",
+    "released": "2024-06-27",
+    "release_source": "https://blog.google/innovation-and-ai/technology/developers-tools/google-gemma-2/",
     "name": "gemma-2-9b-it",
     "family": "Gemma",
     "source": "https://huggingface.co/google/gemma-2-9b-it/blob/main/config.json",
@@ -1364,6 +1508,9 @@
   },
   {
     "id": "google/gemma-2-27b-it",
+    "vendor": "Google",
+    "released": "2024-06-27",
+    "release_source": "https://blog.google/innovation-and-ai/technology/developers-tools/google-gemma-2/",
     "name": "gemma-2-27b-it",
     "family": "Gemma",
     "source": "https://huggingface.co/google/gemma-2-27b-it/blob/main/config.json",
@@ -1383,6 +1530,9 @@
   },
   {
     "id": "meta-llama/Llama-4-Scout-17B-16E-Instruct",
+    "vendor": "Meta",
+    "released": "2025-04-05",
+    "release_source": "https://ai.meta.com/blog/llama-4-multimodal-intelligence/",
     "name": "Llama-4-Scout-17B-16E-Instruct",
     "family": "Llama",
     "source": "https://huggingface.co/meta-llama/Llama-4-Scout-17B-16E-Instruct/blob/main/config.json",
@@ -1419,6 +1569,9 @@
   },
   {
     "id": "meta-llama/Llama-4-Maverick-17B-128E-Instruct",
+    "vendor": "Meta",
+    "released": "2025-04-05",
+    "release_source": "https://ai.meta.com/blog/llama-4-multimodal-intelligence/",
     "name": "Llama-4-Maverick-17B-128E-Instruct",
     "family": "Llama",
     "source": "https://huggingface.co/meta-llama/Llama-4-Maverick-17B-128E-Instruct/blob/main/config.json",
@@ -1455,6 +1608,9 @@
   },
   {
     "id": "meta-llama/Llama-3.1-8B-Instruct",
+    "vendor": "Meta",
+    "released": "2024-07-23",
+    "release_source": "https://ai.meta.com/blog/meta-llama-3-1/",
     "name": "Llama-3.1-8B-Instruct",
     "family": "Llama",
     "source": "https://huggingface.co/meta-llama/Llama-3.1-8B-Instruct/blob/main/config.json",
@@ -1473,6 +1629,9 @@
   },
   {
     "id": "meta-llama/Llama-3.1-70B-Instruct",
+    "vendor": "Meta",
+    "released": "2024-07-23",
+    "release_source": "https://ai.meta.com/blog/meta-llama-3-1/",
     "name": "Llama-3.1-70B-Instruct",
     "family": "Llama",
     "source": "https://huggingface.co/meta-llama/Llama-3.1-70B-Instruct/blob/main/config.json",
@@ -1490,6 +1649,9 @@
   },
   {
     "id": "meta-llama/Meta-Llama-3-8B-Instruct",
+    "vendor": "Meta",
+    "released": "2024-04-18",
+    "release_source": "https://ai.meta.com/blog/meta-llama-3/",
     "name": "Meta-Llama-3-8B-Instruct",
     "family": "Llama",
     "source": "https://huggingface.co/meta-llama/Meta-Llama-3-8B-Instruct/blob/main/config.json",
@@ -1507,6 +1669,9 @@
   },
   {
     "id": "meta-llama/Meta-Llama-3-70B-Instruct",
+    "vendor": "Meta",
+    "released": "2024-04-18",
+    "release_source": "https://ai.meta.com/blog/meta-llama-3/",
     "name": "Meta-Llama-3-70B-Instruct",
     "family": "Llama",
     "source": "https://huggingface.co/meta-llama/Meta-Llama-3-70B-Instruct/blob/main/config.json",
@@ -1524,6 +1689,9 @@
   },
   {
     "id": "meta-llama/Llama-2-7b-hf",
+    "vendor": "Meta",
+    "released": "2023-07-18",
+    "release_source": "https://ai.meta.com/blog/llama-2/",
     "name": "Llama-2-7b-hf",
     "family": "Llama",
     "source": "https://huggingface.co/meta-llama/Llama-2-7b-hf/blob/main/config.json",
@@ -1541,6 +1709,9 @@
   },
   {
     "id": "meta-llama/Llama-2-13b-hf",
+    "vendor": "Meta",
+    "released": "2023-07-18",
+    "release_source": "https://ai.meta.com/blog/llama-2/",
     "name": "Llama-2-13b-hf",
     "family": "Llama",
     "source": "https://huggingface.co/meta-llama/Llama-2-13b-hf/blob/main/config.json",
@@ -1558,6 +1729,9 @@
   },
   {
     "id": "meta-llama/Llama-2-70b-hf",
+    "vendor": "Meta",
+    "released": "2023-07-18",
+    "release_source": "https://ai.meta.com/blog/llama-2/",
     "name": "Llama-2-70b-hf",
     "family": "Llama",
     "source": "https://huggingface.co/meta-llama/Llama-2-70b-hf/blob/main/config.json",
