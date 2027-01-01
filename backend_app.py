@@ -9,6 +9,11 @@ app = Flask(__name__)
 cors = CORS(app, resources={r"/*": {"origins": "*"}})
 
 
+@app.errorhandler(ValueError)
+def invalid_settings(error):
+    return {"error": str(error)}, 400
+
+
 @app.route("/")
 def index():
     return "backend server ready."

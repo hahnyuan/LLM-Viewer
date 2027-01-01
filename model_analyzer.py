@@ -487,32 +487,44 @@ class ModelAnalyzer:
         self.results["total_results"] = total_results
         return self.results
 
-    def analyze_generate_task(
-        self,
-        prompt_len,
-        gen_len,
-        batchsize,
-        w_bit=16,
-        a_bit=16,
-        kv_bit=None,
-        use_flashattention = False,
-        tp_size: int = 1
-    ):
-        prefill_result = self.analyze(
-            prompt_len,
-            batchsize,
-            w_bit,
-            a_bit,
-            kv_bit,
-            use_flashattention=use_flashattention,
-            tp_size=tp_size
-        )
-        prefill_time = inference_time = prefill_result["total_results"]["prefill"]["inference_time"]
+    def analyze_chat(self, prompt_len, gen_len, **settings):
+        """Generate N output tokens: prefill emits the first, then N-1 decodes."""
+        if gen_len < 1:
+            raise ValueError("gen_len must be positive")
+        result = self.analyze(prompt_len, **settings)
+        totals = result["total_results"]
+        chat = totals["chat"] = totals["prefill"].copy()
+        nodes = result["chat"] = {k: v.copy() for k, v in result["prefill"].items()}
+        for length in range(prompt_len + 1, prompt_len + gen_len):
+            step = self.analyze(length, **settings)
+            for key, value in step["total_results"]["decode"].items():
+                if key.startswith("memory_consumption"):
+                    chat[key] = max(chat[key], value)
+                else:
+                    chat[key] += value
+            for name, op in step["decode"].items():
+                if nodes[name]["bound"] != op["bound"]:
+                    nodes[name]["bound"] = "mixed"
+                for key in ALL_DATA_NAMES:
+                    nodes[name][key] += op[key]
+        for node in nodes.values():
+            node["arithmetic_intensity"] = node["OPs"] / node["memory_access"]
+            node["performance"] = node["OPs"] / node["inference_time"]
+        self.results = result
+        self.seqlen = prompt_len
+        return result
 
-        for i in range(prompt_len, prompt_len + gen_len):
-            result = self.analyze(i, batchsize, w_bit, a_bit, kv_bit, use_flashattention=use_flashattention, tp_size=tp_size)
-            inference_time += result["total_results"]["decode"]["inference_time"]
-        return {"inference_time": inference_time, "prefill_time": prefill_time}
+    def analyze_generate_task(
+        self, prompt_len, gen_len, batchsize, w_bit=16, a_bit=16, kv_bit=None,
+        use_flashattention=False, tp_size=1,
+    ):
+        totals = self.analyze_chat(
+            prompt_len, gen_len, batchsize=batchsize, w_bit=w_bit, a_bit=a_bit,
+            kv_bit=kv_bit, use_flashattention=use_flashattention, tp_size=tp_size,
+        )["total_results"]
+        elapsed = totals["chat"]["inference_time"]
+        return {"inference_time": elapsed, "prefill_time": totals["prefill"]["inference_time"],
+                "throughput": batchsize * gen_len / elapsed}
 
     def get_hardware_info(self):
         bandwidth = hardware_params[self.hardware]["bandwidth"]

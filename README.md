@@ -64,6 +64,25 @@ NOTE: The time estimated by the roofline model represents the theoretical perfor
 The purpose of creating this tool is to help readers gain a clearer understanding of the key factors that influence LLM inference. 
 Only the relative relationships can be referenced. 
 
+### Generation latency and throughput
+
+```bash
+python3 analyze_gen_cli.py facebook/opt-125m nvidia_A100 --promptlen 128 --seqlen 256 --batchsize 4
+```
+
+```python
+from model_analyzer import ModelAnalyzer
+
+model = ModelAnalyzer("facebook/opt-125m", "nvidia_A100")
+print(model.analyze_generate_task(prompt_len=128, gen_len=256, batchsize=4))
+```
+
+Both the CLI and Web Chat count the first output token at prefill, then run
+255 decode steps in this example. Throughput is 4 × 256 divided by total seconds.
+Chat sums operations, traffic and time, but reports maximum resident memory.
+Each memory component is its own maximum and may peak at a different step.
+A single decode analysis takes the context length **including** its current KV.
+
 ### Local and custom models
 
 Point the CLI at a Hugging Face ID or a directory with `config.json`. The

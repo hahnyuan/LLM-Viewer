@@ -3,7 +3,6 @@ from functools import lru_cache
 
 from model_analyzer import ModelAnalyzer
 from utils import str_number
-import numpy as np
 import re
 from backend_settings import avaliable_model_ids_sources
 
@@ -47,15 +46,15 @@ def get_model_graph(model_id, hardware, config_path, inference_config):
     tp_size = int(inference_config["tp_size"])
 
     analyzer = get_analyer(model_id, hardware, config_path)
-    result = analyzer.analyze(
-        seqlen=seq_length,
-        batchsize=batch_size,
-        w_bit=w_bit,
-        a_bit=a_bit,
-        kv_bit=kv_bit,
-        use_flashattention=use_flashattention,
-        tp_size=tp_size
-    )
+    settings = dict(batchsize=batch_size, w_bit=w_bit, a_bit=a_bit, kv_bit=kv_bit,
+                    use_flashattention=use_flashattention, tp_size=tp_size)
+    stage = inference_config["stage"]
+    if stage == "chat":
+        if not 1 <= gen_length <= 4096:
+            raise ValueError("GenerateLength must be between 1 and 4096")
+        result = analyzer.analyze_chat(seq_length, gen_length, **settings)
+    else:
+        result = analyzer.analyze(seq_length, **settings)
     bandwidth, max_OPS, onchip_buffer = analyzer.get_hardware_info()
     GQA = analyzer.get_model_info()["GQA"]
     hardware_info = {
@@ -64,12 +63,7 @@ def get_model_graph(model_id, hardware, config_path, inference_config):
         "onchip_buffer": onchip_buffer,
     }
 
-    nodes = [
-        {
-            "label": "input",
-            "id": "input",
-        }
-    ]
+    nodes = []
     edges = []
 
     def write_to_node(name, OPs, memory_access, info, input_names=[]):
@@ -90,12 +84,8 @@ def get_model_graph(model_id, hardware, config_path, inference_config):
         layer_graph = analyzer.config.flashattention_transformer_layer_graph
     else:
         layer_graph = analyzer.config.transformer_layer_graph
-    stage = inference_config["stage"]
     total_results = result["total_results"]
-    if stage != "chat":
-        result = result[stage]
-    else:
-        result = result["prefill"]
+    result = result[stage]
 
     for name, input_names in layer_graph.items():
         if name in ["input", "output"]:
@@ -107,39 +97,4 @@ def get_model_graph(model_id, hardware, config_path, inference_config):
             memory_access = result[name]["memory_access"]
             info = result[name]
         write_to_node(name, OPs, memory_access, info, input_names)
-    if stage == "chat":
-        # seq_length:seq_length+gen_length
-        total_results["chat"] = total_results["prefill"]
-        n_divide = min(10, gen_length)
-        for lengthi in np.linspace(seq_length + 1, seq_length + gen_length, n_divide):
-            gen_result = analyzer.analyze(
-                seqlen=lengthi,
-                batchsize=batch_size,
-                w_bit=w_bit,
-                a_bit=a_bit,
-                kv_bit=kv_bit,
-                use_flashattention=use_flashattention,
-            )
-            for k, v in gen_result["total_results"]["decode"].items():
-                total_results["chat"][k] += v * gen_length / n_divide
-            for name, input_names in layer_graph.items():
-                if name in gen_result["decode"]:
-                    result[name]["OPs"] += (
-                        gen_result["decode"][name]["OPs"] * gen_length / n_divide
-                    )
-                    result[name]["memory_access"] += (
-                        gen_result["decode"][name]["memory_access"]
-                        * gen_length
-                        / n_divide
-                    )
-        for name, input_names in layer_graph.items():
-            if name in ["input", "output"]:
-                OPs = 0
-                memory_access = 0
-                info = {}
-            else:
-                OPs = result[name]["OPs"]
-                memory_access = result[name]["memory_access"]
-                info = {}
-            write_to_node(name, OPs, memory_access, info, input_names)
     return nodes, edges, total_results, hardware_info

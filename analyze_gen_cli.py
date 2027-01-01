@@ -10,7 +10,7 @@ parser.add_argument(
 )
 parser.add_argument("--config_file", type=str, default=None, help="config file")
 parser.add_argument("--batchsize", type=int, default=1, help="batch size")
-parser.add_argument("--seqlen", type=int, default=1024, help="sequence length")
+parser.add_argument("--seqlen", type=int, default=1024, help="number of generated tokens, including the first token")
 parser.add_argument("--promptlen", type=int, default=128, help="prompt sequence length")
 parser.add_argument("--w_bit", type=int, default=16, help="weight bitwidth")
 parser.add_argument("--a_bit", type=int, default=16, help="temporary activation bitwidth")
@@ -37,4 +37,4 @@ ret = analyzer.analyze_generate_task(
 )
 elapse = ret["inference_time"]
 prefill_elapse = ret["prefill_time"]
-print(f"{args.hardware}: 1st token latency {prefill_elapse:.2f}, total latency {elapse:.2f}, throughput {args.seqlen * args.batchsize / elapse:.2f} Token/sec")
+print(f"{args.hardware}: 1st token latency {prefill_elapse:.6g} s, total latency {elapse:.6g} s, throughput {ret['throughput']:.2f} Token/sec")
