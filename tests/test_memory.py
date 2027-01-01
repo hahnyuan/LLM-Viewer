@@ -10,3 +10,18 @@ def test_gated_mlp_and_output_projection(llama):
         assert head["OPs"] == 2 * 3 * 512 * 2048
         assert head["store_act"] == 3 * 2048 * 2
         assert head["load_act"] == 3 * 512 * 2
+
+
+def test_peak_counts_live_tensors_not_all_writes(llama):
+    result = llama.analyze(128, 2, use_flashattention=True)
+    totals = result["total_results"]
+    for stage in ("prefill", "decode"):
+        total = totals[stage]
+        assert total["memory_consumption_weight"] == total["load_weight"]
+        assert total["load_weight"] > result[stage]["lm_head"]["load_weight"]
+        assert total["memory_consumption_kv_cache"] == 2 * 128 * 2 * 64 * 2 * 2 * 3
+    # Residual and three FFN tensors live at the gated activation.
+    assert totals["prefill"]["memory_consumption_tmp_act"] == (512 + 3 * 1536) * 128 * 2 * 2
+    llama.model_params.vocab_size = 100000
+    decode = llama.analyze(128, 2)["total_results"]["decode"]
+    assert decode["memory_consumption_tmp_act"] == (512 + 100000) * 2 * 2

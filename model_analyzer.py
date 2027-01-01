@@ -18,6 +18,27 @@ ALL_DATA_NAMES = [
 ]
 
 
+def peak_activations(graph, results, input_bytes):
+    """Peak live bytes for one block, with out-of-place ops in graph order."""
+    last_use = {source: name for name, inputs in graph.items() for source in inputs}
+    live = {"input": input_bytes}
+    peak = input_bytes
+    for name, inputs in graph.items():
+        if name == "input":
+            continue
+        if name == "output":
+            break
+        op = results[name]
+        # K/V live in the separately counted cache. Fused attention charges
+        # two writes of O, but only one output buffer is live.
+        live[name] = op["store_act"] / (2 if name == "fused_attention" else 1)
+        peak = max(peak, sum(live.values()))
+        for source in inputs:
+            if last_use[source] == name:
+                live.pop(source)
+    return peak
+
+
 class ModelAnalyzer:
     def __init__(self, model_id, hardware, config_file=None, source="huggingface"):
         """
@@ -419,45 +440,30 @@ class ModelAnalyzer:
                 for data_name in ALL_DATA_NAMES:
                     total_results[stage][data_name] += result[data_name] * num_hidden_layers
 
-        # memory footprint
-        weight_kv_footprint = total_results["prefill"]["load_weight"] + total_results["prefill"]["store_kv_cache"]
-        decode_tmp_act = 0
-        for layer_name, result in self.results["decode"].items():
-            decode_tmp_act += result["store_act"]
-        total_results["decode"]["memory_consumption"] = decode_tmp_act + weight_kv_footprint
-        total_results["decode"]["memory_consumption_tmp_act"] = decode_tmp_act
-        total_results["decode"]["memory_consumption_weight"] = total_results["prefill"]["load_weight"]
-        total_results["decode"]["memory_consumption_kv_cache"] = total_results["prefill"]["store_kv_cache"]
-        prefill_tmp_act = 0
-        for layer_name, result in self.results["prefill"].items():
-            prefill_tmp_act += result["store_act"]
-        total_results["prefill"]["memory_consumption"] = prefill_tmp_act + weight_kv_footprint
-        total_results["prefill"]["memory_consumption_tmp_act"] = prefill_tmp_act
-        total_results["prefill"]["memory_consumption_weight"] = total_results["prefill"]["load_weight"]
-        total_results["prefill"]["memory_consumption_kv_cache"] = total_results["prefill"]["store_kv_cache"]
-
-        # lm_head
-        name = "lm_head"
+        graph = (config.flashattention_transformer_layer_graph if use_flashattention
+                 else config.transformer_layer_graph)
         args = {"batchsize": batchsize, "a_byte": a_byte, "w_byte": w_byte}
-        for layer_info in self.config.post_process(self.model_params, args):
-            self._analyze_to_results(**layer_info)
-            for data_name in ALL_DATA_NAMES:
-                total_results[layer_info["stage"]][data_name] += self.results[layer_info["stage"]][layer_info["name"]][
-                    data_name
-                ]
-        # for stage in ["prefill", "decode"]:
-        #     self._analyze_to_results(
-        #         stage,
-        #         name,
-        #         OPs=batchsize * hidden_size * vocab_size * 1,
-        #         load_weight=hidden_size * vocab_size,
-        #         load_act=hidden_size * a_byte,
-        #         store_act=vocab_size * a_byte,
-        #         load_kv_cache=0,
-        #         store_kv_cache=0,
-        #     )
-        #     for data_name in ALL_DATA_NAMES:
-        #         total_results[stage][data_name] += self.results[stage][name][data_name]
+        post_peak = {"prefill": 0, "decode": 0}
+        for layer in config.post_process(model_params, args):
+            self._analyze_to_results(**layer)
+            stage = layer["stage"]
+            result = self.results[stage][layer["name"]]
+            for key in ALL_DATA_NAMES:
+                total_results[stage][key] += result[key]
+            post_peak[stage] = max(post_peak[stage], result["load_act"] + result["store_act"])
+
+        # seqlen is the total context including the current K/V in decode.
+        cache = total_results["prefill"]["store_kv_cache"]
+        for stage, tokens in (("prefill", seqlen), ("decode", 1)):
+            total = total_results[stage]
+            weight = total["load_weight"]
+            block_peak = peak_activations(graph, self.results[stage],
+                                           batchsize * tokens * hidden_size * a_byte)
+            tmp = max(block_peak, post_peak[stage])
+            total.update(memory_consumption=weight + cache + tmp,
+                         memory_consumption_weight=weight,
+                         memory_consumption_kv_cache=cache,
+                         memory_consumption_tmp_act=tmp)
 
         self.results["total_results"] = total_results
         return self.results
