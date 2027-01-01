@@ -20,7 +20,8 @@
         <span>Server: </span>
         <select v-model="ip_port">
             <option value="api.llm-viewer.com">api.llm-viewer.com</option>
-            <option value="127.0.0.1:5000">127.0.0.1</option>
+            <option value="127.0.0.1:5000">127.0.0.1:5000</option>
+            <option value="127.0.0.1:5050">127.0.0.1:5050</option>
         </select>
     </div>
     <div>
@@ -67,6 +68,7 @@
 <script setup>
 import { inject, ref, watch, computed, onMounted } from 'vue';
 import axios from 'axios'
+import { apiBase } from '@/utils.js'
 const model_id = inject('model_id');
 const hardware = inject('hardware');
 const global_update_trigger = inject('global_update_trigger');
@@ -80,8 +82,9 @@ const version = ref(llm_viewer_frontend_version)
 const is_show_help = ref(false)
 
 function update_avaliable() {
-    const url = 'http://' + ip_port.value + '/get_avaliable'
+    const url = apiBase(ip_port.value) + '/get_avaliable'
     axios.get(url).then(function (response) {
+        if (url !== apiBase(ip_port.value) + '/get_avaliable') return
         console.log(response);
         avaliable_hardwares.value = response.data.avaliable_hardwares
         avaliable_model_ids.value = response.data.avaliable_model_ids
@@ -97,14 +100,14 @@ onMounted(() => {
     update_avaliable()
 })
 
-var select_model_id = ref('meta-llama/Llama-2-7b-hf');
+const select_model_id = ref(model_id.value);
 watch(select_model_id, (n) => {
     console.log("select_model_id", n)
     model_id.value = n
     global_update_trigger.value += 1
 })
 
-var select_hardware = ref('nvidia_V100');
+const select_hardware = ref(hardware.value);
 watch(select_hardware, (n) => {
     console.log("select_hardware", n)
     hardware.value = n
@@ -112,7 +115,7 @@ watch(select_hardware, (n) => {
 })
 
 watch(ip_port, (n) => {
-    console.log("ip_port", n)
+    global_update_trigger.value += 1
     update_avaliable()
 })
 

@@ -37,6 +37,7 @@ import { watch, inject, ref } from 'vue'
 import { graph_config } from "./graphs/graph_config.js"
 // import { get_roofline_options } from "./graphs/roofline_config.js"
 import axios from 'axios'
+import { apiBase } from '@/utils.js'
 import { strNumber, strNumberTime } from '@/utils.js';
 import { Chart, registerables } from 'chart.js';
 
@@ -80,13 +81,16 @@ window.onresize = () => {
     }
 };
 
+let latestRequest = 0
 function graphUpdate() {
-    const url = 'http://' + ip_port.value + '/get_graph'
+    const requestId = ++latestRequest
+    const url = apiBase(ip_port.value) + '/get_graph'
     console.log("graphUpdate", url)
     info_window_str.value="Loading from server..."
     var is_init=false
     axios.post(url, { model_id: model_id.value, hardware: hardware.value, inference_config: global_inference_config.value }).then(function (response) {
-        console.log(response);
+        if (requestId !== latestRequest) return
+        all_node_info.value = {}
         info_window_str.value=""
         graph_data = response.data
         for (let i = 0; i < graph_data.nodes.length; i++) {
@@ -124,7 +128,9 @@ function graphUpdate() {
 
     })
         .catch(function (error) {
-            info_window_str.value="Error in get_graph"
+            if (requestId !== latestRequest) return
+            total_results.value = {}
+            info_window_str.value = error.response?.data?.error || "Cannot reach the analysis server. Check the Server selector."
             console.log("error in graphUpdate");
             console.log(error);
         });
@@ -202,7 +208,7 @@ function update_roofline_model() {
 
         var annotation
         var x_max
-        if (selected_node_id.value){
+        if (all_node_info.value[selected_node_id.value]?.arithmetic_intensity > 0){
             const node_arithmetic_intensity = all_node_info.value[selected_node_id.value]["arithmetic_intensity"];
             x_max = Math.max(turningPoint * 3, node_arithmetic_intensity+1);
             annotation={

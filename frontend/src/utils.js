@@ -1,3 +1,8 @@
+export function apiBase(host) {
+    const protocol = host.startsWith("127.0.0.1:") ? "http:" : window.location.protocol
+    return protocol + "//" + host
+}
+
 export function strNumber(num) {
     if (num > 1e14) {
       return `${(num / 1e12).toFixed(0)}T`;

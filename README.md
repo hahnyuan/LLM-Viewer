@@ -3,13 +3,17 @@
 <img src="figs/eye.png" alt="LLM-Viewer" width="50"/>
 
 
-LLM-Viewer is a tool for visualizing Language and Learning Models (LLMs) and analyzing the performance on different hardware platforms. It enables network-wise analysis, considering factors such as peak memory consumption and total inference time cost. With LLM-Viewer, you can gain valuable insights into LLM inference and performance optimization.
-You can use LLM-Viewer in a web browser or as a command line interface (CLI) tool. The web version provides a user-friendly interface for easy configuration and visualization, you can access it at [LLM-Viewer Web](http://llm-viewer.com).
+LLM-Viewer visualizes large language model inference and estimates compute,
+memory traffic and latency on different hardware using a Roofline model.
+
+**Maintenance has resumed.** This release prioritizes correctness and
+reproducible local runs. The hosted demo API is currently unavailable.
+Use the [local viewer](#web-usage) or the [CLI](#cli-usage).
 
 We invite you to read our paper [LLM Inference Unveiled: Survey and Roofline Model Insights](https://arxiv.org/pdf/2402.16363.pdf).
 In this paper, we provide a comprehensive analysis of the latest advancements in efficient LLM inference using LLM-Viewer. 
 
-This ongoing project will be updated. TODO list:
+Longer-term ideas:
 - Show shape of tensors.
 - Pre-process and post-process for non-transformer layers.
 - Show the whole network.
@@ -32,8 +36,27 @@ As shown in the Figure, the workflow consists of the following steps:
 
 ## Web Usage
 
-To use LLM-Viewer in a web browser, go to the web-site [LLM-Viewer Web](http://llm-viewer.com).
-You can click the node to get the detailed analysis of the layer.
+From a checkout, install Python dependencies as below. In one terminal:
+
+```bash
+python3 -m pip install -r requirements.txt
+python3 backend_app.py --local
+```
+
+In another terminal with Node.js and npm installed:
+
+```bash
+cd frontend
+npm ci
+npm run dev
+```
+
+Open the localhost URL printed by Vite. The local viewer selects
+`127.0.0.1:5000` and public OPT-125M by default. The first analysis fetches
+model metadata from Hugging Face. Click a node for its estimated costs.
+If port 5000 is occupied (e.g. by AirPlay on macOS), start the API with
+`python3 backend_app.py --local --port 5050` and choose `127.0.0.1:5050`
+from the Server menu.
 
 ## CLI Usage
 

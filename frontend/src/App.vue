@@ -10,11 +10,12 @@ import LeftPannel from "./components/LeftPannel.vue"
 import Header from "./components/Header.vue"
 import { ref, computed, provide } from 'vue';
 
-const model_id = ref("meta-llama/Llama-2-7b-hf");
+const model_id = ref("facebook/opt-125m");
 const hardware = ref("nvidia_A6000");
 const global_update_trigger = ref(1);
 const total_results = ref({});
-const ip_port = ref("api.llm-viewer.com");
+const local = ['localhost', '127.0.0.1', '[::1]'].includes(window.location.hostname)
+const ip_port = ref(local ? "127.0.0.1:5000" : "api.llm-viewer.com");
 
 provide("model_id", model_id);
 provide("hardware", hardware);
