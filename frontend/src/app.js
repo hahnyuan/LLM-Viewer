@@ -1,15 +1,13 @@
 import { html, bytes, time, number, network, networkBlocks, graph, operatorDetails, operators, memory, memoryAdvice, memoryIcon, precisionCode, roofline, timeline } from './charts.js'
 
 const $ = selector => document.querySelector(selector)
-const desktop = matchMedia('(min-width:881px)')
-desktop.addEventListener('change', () => { if ($('#drawer')) $('#drawer').open = desktop.matches })
 const view = $('#view')
 const controls = $('#controls')
 const modal = $('#modal')
 const defaults = {
   stage: 'chat', batch: 1, prompt: 16384, output: 2048, w_bits: 4, a_bits: 16, kv_bits: 16,
   flash: true, tp: 1, ep: 1, pp: 1, dp: 1, link_gbps: 0, link_us: 0, overlap: 0,
-  compute_efficiency: 1, bandwidth_efficiency: 1, image_size: 0
+  compute_efficiency: 0.70, bandwidth_efficiency: 0.82, image_size: 0
 }
 const precisionPresets = new Map([
   [16,16,16], [8,16,16], [8,8,16], [8,8,8], [6,8,8],
@@ -98,20 +96,16 @@ function chooser(key, label, items, current) {
 }
 
 const utilization = {
-  compute_efficiency: 'Compute (% of peak)',
-  bandwidth_efficiency: 'Memory bandwidth (% of peak)'
+  compute_efficiency: 'Compute (%)',
+  bandwidth_efficiency: 'Bandwidth (%)'
 }
 
-function configuration(resetPanels = false) {
+function configuration() {
   const c = config, hw = device(c)
   const custom = typeof c.hardware === 'object'
   const bits = catalog.bit_widths
   const code = precisionCode(c)
-  const parallelOpen = resetPanels || ($('#parallelism')?.open ?? true)
-  const utilizationOpen = !resetPanels && $('#utilization')?.open
-  const open = $('#drawer')?.open ?? desktop.matches
-  controls.innerHTML = `<details id="drawer" ${open ? 'open' : ''}>
-    <summary>${icon('tune')} Configuration</summary>
+  controls.innerHTML = `
     <form id="settings">
       <div class="spread"><h2>${icon('tune')} Configuration</h2><button class="link" type="button" data-action="reset">Reset</button></div>
       ${chooser('model', 'Model', catalog.models, c.model)}
@@ -141,19 +135,18 @@ function configuration(resetPanels = false) {
         </div>
         <label class="switch">FlashAttention<input type="checkbox" name="flash" ${c.flash ? 'checked' : ''}></label>
       </fieldset>
-      <details id="parallelism" ${parallelOpen ? 'open' : ''}><summary>Parallelism</summary>
+      <fieldset id="utilization"><legend>Hardware utilization</legend>
+        <div class="row">${Object.entries(utilization).map(([key, label]) =>
+          field(key, label, Number((100 * c[key]).toPrecision(12)), 0.0001, 100, 'any')).join('')}</div>
+      </fieldset>
+      <fieldset id="parallelism"><legend>Parallelism</legend>
         <div class="row">${['tp','ep','pp','dp'].map(k => field(k, k.toUpperCase(), c[k], 1, 1024)).join('')}</div>
         <div class="row">${field('link_gbps','Link (GB/s)', c.link_gbps, 0, 1e7, 'any')}
           ${field('link_us','Startup (µs)', c.link_us, 0, 1e7, 'any')}</div>
         ${field('overlap','Compute / link overlap (0–1)',c.overlap,0,1,'any')}
-      </details>
-      <details id="utilization" ${utilizationOpen ? 'open' : ''}><summary>Hardware utilization</summary>
-        ${Object.entries(utilization).map(([key, label]) =>
-          field(key, label, Number((100 * c[key]).toPrecision(12)), 0.0001, 100, 'any')).join('')}
-      </details>
+      </fieldset>
       <button class="primary run">Run analysis →</button>
-    </form>
-  </details>`
+    </form>`
 }
 
 function readSettings() {
@@ -613,7 +606,7 @@ async function action(name) {
       }
       break
     }
-    case 'reset': config = initial(); configuration(true); analyze(); break
+    case 'reset': config = initial(); configuration(); analyze(); break
     case 'custom': custom(); break
     case 'save':
       request?.abort()
@@ -696,9 +689,9 @@ document.addEventListener('submit', e => {
     modal.close()
     openAnalysis()
   } else if (e.target.id === 'settings' && readSettings()) {
-    $('#drawer').open = desktop.matches
-    configuration()
-    analyze()
+    analyze().then(() => {
+      if (matchMedia('(max-width:880px)').matches) view.scrollIntoView({block:'start'})
+    })
   } else if (e.target.id === 'sweep') sweep(e.target)
 })
 

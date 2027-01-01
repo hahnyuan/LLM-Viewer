@@ -49,7 +49,7 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 button, input, select { color: inherit; font: inherit; min-width: 0 }
-a, button, summary, select, input[type=checkbox], [data-op] { cursor: pointer }
+a, button, select, input[type=checkbox], [data-op] { cursor: pointer }
 a { text-decoration: none; color: var(--accent) }
 a:hover { text-decoration: underline }
 button, input, select {
@@ -113,16 +113,15 @@ aside {
   position: sticky; top: 65px; overflow: auto; height: calc(100vh - 65px); flex: 0 0 clamp(272px,21vw,320px);
   border-right: 1px solid var(--line); background: var(--panel); padding: 24px 20px;
 }
-#drawer > summary { display: none }
 #settings, #custom { display: grid; grid-template-columns: minmax(0,1fr); gap: 15px }
 #settings > .spread { margin-bottom: 6px }
 #settings > .link { justify-self: start; font-size: 12px; margin-top: -7px }
-fieldset, #settings > details { min-width: 0; border: none; border-top: 1px solid var(--line); padding-top: 15px }
+fieldset { min-width: 0; border: none; border-top: 1px solid var(--line); padding-top: 15px }
 label { display: grid; gap: 5px; grid-template-columns: minmax(0,1fr) }
 label :is(input,select) { color: var(--text); font-weight: 480 }
 legend { float: left; width: 100%; margin-bottom: 12px; font-size: 14px; color: var(--text); font-weight: 620 }
 fieldset > div { clear: left }
-fieldset .row + .row:not(:empty), #settings > details[open] > :not(summary) { margin-top: 12px }
+fieldset .row + .row:not(:empty), #parallelism > label { margin-top: 12px }
 .segmented { display:flex; background: var(--bg); border: 1px solid var(--line); border-radius: 9px; padding: 3px; margin-bottom: 14px }
 .segmented label { flex: 1; text-transform: capitalize; cursor: pointer; text-align: center; padding: 6px 0; position: relative }
 .segmented input { position: absolute; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer }
@@ -136,10 +135,6 @@ fieldset .row + .row:not(:empty), #settings > details[open] > :not(summary) { ma
 .switch input:checked { background: #06846a }
 .switch input::after { content:''; display:block; width:14px; height:14px; border-radius: 50%; background: white }
 .switch input:checked::after { margin-left: auto }
-summary { list-style: none; font-weight: 600; font-size: 13px; display: flex; align-items: center; gap: 8px }
-summary::-webkit-details-marker { display: none }
-summary::after { content:'+'; margin-left:auto; font-size: 17px; color: var(--sub) }
-details[open] > summary::after { content: '−' }
 #parallelism .row:first-of-type input { padding-inline: 6px }
 .run { width: 100%; height: 42px; margin-top: 5px }
 .kicker, dt, th { letter-spacing:.055em; font-size: 11px; font-weight:610; text-transform:uppercase }
@@ -289,10 +284,7 @@ dialog .spread { margin-bottom:18px }
 @media (max-width: 880px) {
   main { display:block }
   aside { width:100%; position:static; border-right:0; height:auto; padding:13px var(--pad); border-bottom:1px solid var(--line) }
-  #drawer > summary { display:flex }
-  #settings { margin-top:14px }
-  #settings h2 { display:none }
-  #settings .spread { justify-content:flex-end; margin-bottom:0 }
+  #view { scroll-margin-top:106px }
   .repo { display:none }
   nav { gap:18px }
   header { gap:19px }
@@ -394,9 +386,9 @@ dialog .spread { margin-bottom:18px }
 @media (min-width:881px) and (max-height:1140px) {
   #settings { gap:10px }
   #settings legend { margin-bottom:8px }
-  #settings fieldset, #settings > details { padding-top:10px }
+  #settings fieldset { padding-top:10px }
   #settings input[type=number], #settings select { height:33px; padding-block:5px }
   #settings .switch { margin:12px 0 2px }
   #settings .segmented { margin-bottom:9px }
-  #settings > details[open] > :not(summary), #settings .row + .row { margin-top:8px }
+  #parallelism > label, #settings .row + .row { margin-top:8px }
 }
