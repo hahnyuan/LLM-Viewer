@@ -1,16 +1,55 @@
-# LLM Viewer web client
+[LLM Viewer](../README.md) / Local setup
 
-The viewer uses browser ES modules, native SVG and CSS. It has no runtime or build dependencies beyond Node.js 20+ for the local tools.
+# Run the viewer locally
 
-Start the Python API on port 5050. From this directory:
+Use Python 3.11+ for the API and Node.js 20+ for the development server. Open two terminals at the repository root. The frontend has no npm dependencies.
+
+**Terminal 1 · API**
 
 ```sh
-npm ci
+python3 -m venv .venv
+. .venv/bin/activate
+python3 -m pip install -r deploy/requirements.txt
+LLM_VIEWER_OFFLINE=1 python3 viewer_api.py
+```
+
+**Terminal 2 · Web client**
+
+```sh
+cd frontend
 npm run dev
 ```
 
-Open http://127.0.0.1:5173. Set `PORT` to change the local port or `API_ORIGIN` to point the development proxy at another local HTTP server. Reload after editing.
+Open [127.0.0.1:5173](http://127.0.0.1:5173/). The development server forwards `/api/catalog` and `/api/analyze` to `http://127.0.0.1:5050`. Refresh the page after editing. To change ports, run `LLM_VIEWER_OFFLINE=1 python3 viewer_api.py --port 5051` and `PORT=5174 API_ORIGIN=http://127.0.0.1:5051 npm run dev`.
 
-`npm run build` copies only the browser assets into `dist/`. Use `npm run preview` for a local check. In production, serve that directory and the Python `/api/` routes on the same origin.
+## HTTP API
 
-Shared links store the active estimate's inputs in the URL fragment. Anyone with a link can read those settings, including custom device specs.
+Run these requests against the Python server. The second request reproduces the [4-bit example](../README.md#reproduce-this-run).
+
+```sh
+curl -fsS http://127.0.0.1:5050/api/catalog
+
+curl -fsS http://127.0.0.1:5050/api/analyze \
+  -H 'Content-Type: application/json' \
+  -d '{
+    "model": "Qwen/Qwen4-35B-A3B",
+    "hardware": "nvidia_RTX5090",
+    "prompt": 16384,
+    "output": 2048,
+    "w_bits": 4
+  }'
+```
+
+Read `summary` for request totals, `layers` for operator costs and `warnings` for estimates that need a closer look. The browser sends its own defaults. A request with only a model ID uses the [engine defaults](../inference.py): H100 SXM, 2,048 input tokens, 128 output tokens and 16-bit weights.
+
+## Build and test
+
+| Command in `frontend/` | What it does |
+| --- | --- |
+| `node --test *.test.js` | Check graph layout, execution order and memory suggestions. |
+| `npm run build` | Replace `dist/` with the HTML, JavaScript, CSS and SVG assets. |
+| `npm run preview` | Serve the last build with the same API proxy as `npm run dev`. |
+
+In production, serve `dist/` and proxy `/api/` on the same origin. The [Nginx configuration](../deploy/llm-viewer.conf) shows how the public site routes requests to [Gunicorn](../deploy/llm-viewer.service).
+
+**Share** puts the current settings, including custom device specs, in the URL. Anyone with the link can read those settings. Saved comparisons stay in the page until you reload.
