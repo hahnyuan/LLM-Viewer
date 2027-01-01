@@ -1,5 +1,9 @@
 # Changelog
 
+## v0.5.1 · 2027-01-01
+
+Browse 58 models and 60 hardware profiles by vendor and release date. The graph now opens on the full network in execution order. Select a block to inspect its operators, then return to the same node. Separate lanes keep long connections clear, and the new site icon refines the original LLM Viewer eye.
+
 ## v0.5.0 · 2027-01-01
 
 LLM Viewer 0.5 adds 58 offline model presets, rank-local operator traces, expert routing, recurrent state and image estimates. Compare saved runs, sweep one input or export a trace from the dependency-free [web viewer](https://llm-viewer.com). Use `python3 -m llm_viewer analyze --full` from a checkout for the same engine. Estimates are theoretical. The 0.4 compatibility endpoints retain their original accounting; results across engines can differ.
