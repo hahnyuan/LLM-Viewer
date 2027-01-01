@@ -11,7 +11,7 @@
 | **Chat** | Estimate the full request: prefill produces the first token, then decode produces the rest. For 2,048 output tokens, the viewer estimates 2,047 decode steps at the midpoint of the context range. It checks the cache at the final length. |
 | **Prefill** | Process the prompt in one pass and produce the first output token. Throughput counts input tokens in this mode. Output length does not affect prefill. |
 | **Decode** | Estimate one generation step at the specified context length, including the current token. The step reads cached state. It does not process the entire prompt again. |
-| **Batch size** | Number of sequences processed together by each model replica. Larger batches can reuse weights across sequences. They also need more memory for activations and cached state. |
+| **Batch size** | Number of sequences in each attention replica’s batch. Larger batches can reuse weights across sequences. They also need more memory for activations and cached state. |
 | **Prompt tokens / Context tokens** | Input tokens per sequence in Chat and Prefill, or the current context length for one Decode step. The image tokens from a nonzero image size are added separately. |
 | **Output tokens** | Tokens generated per sequence, including the first token from prefill. Used only in Chat. |
 | **Image side (px)** | Side length of one square image per sequence. Set it to zero to analyze text alone. For a vision preset, the estimate includes patch embedding, encoder blocks and image projection. Decode retains the vision weights but skips the encoder work. |
@@ -37,10 +37,14 @@
 
 | Term | Meaning |
 | --- | --- |
-| **TP · Tensor parallelism** | Split matrix operations across this many devices per layer. TP must divide the query head count, feed-forward width and, where applicable, output group count. KV heads must split evenly or replicate across an integer number of ranks. Row-parallel projections add ring all-reduces. |
-| **EP · Expert parallelism** | Distribute routed experts across devices. Use 1 for a dense model. EP must divide the number of experts. The estimate assumes uniform routing and includes dispatch and combine traffic. Shared experts are replicated across EP ranks. |
-| **PP · Pipeline parallelism** | Partition the network into this many consecutive stages. The estimate divides weights and cache evenly across stages and adds one transfer per stage boundary. It does not simulate a pipeline schedule. |
-| **DP · Data parallelism** | Run independent replicas of the model. Each replica processes its own batch. DP scales the estimated output rate and device count, not the time for one request. |
+| **TP · Tensor parallelism** | Split attention and dense projections over TP ranks. With EP set to 1, TP also splits each routed expert. The query heads, output groups and dense widths must divide evenly across TP ranks. KV heads must split or replicate evenly. |
+| **EP · Expert parallelism** | Distribute routed experts across existing ranks. EP does not add devices. EP must divide both the routed expert count and TP × DP. At TP 8 and EP 4, each rank holds one quarter of the experts, each split two ways. Shared experts use TP. |
+| **Expert TP (ETP)** | Ranks that split the matrices of a single routed expert. The viewer groups experts within attention TP first. ETP = TP ÷ gcd(TP, EP). With TP 8 and EP 8, each local expert has its full width. |
+| **Expert DP (EDP)** | Number of independent expert groups per pipeline stage. ETP × EP × EDP = TP × DP. For TP 1, DP 8 and EP 8, eight attention replicas send tokens to one group of experts. |
+| **PP · Pipeline parallelism** | Assign consecutive blocks to pipeline stages. Earlier stages take one extra block when the split is uneven. The first stage holds the embedding and any vision encoder. The last holds the output head. Latency follows a single batch across all stages. |
+| **Peak stage** | The pipeline stage with the largest estimated per-device memory footprint. Stage numbering starts at 1. The memory breakdown describes this stage. The JSON pipeline array lists every stage in execution order. |
+| **DP · Data parallelism** | Run a separate batch on each attention replica. Total batch size is Batch size × DP. When EP spans attention groups, replicas share experts. Otherwise they run independently. |
+| **Example · 8 devices** | For 256 routed experts and TP 8, change EP from 1 to 4 to 8. All three layouts use eight devices if DP and PP are 1. Each rank holds 256, 64 or 32 experts respectively, with 1/8, 1/2 or all of each expert’s width. EP must divide TP × DP. Routing assumes uniform assignments, so fractional rows in the graph are averages. |
 | **Link (GB/s)** | Effective one-way bandwidth per rank between devices. Zero skips transfer time. Use a sustained one-way rate rather than a bidirectional sum. The same link rate applies to collectives and pipeline transfers. |
 | **Startup (µs)** | Fixed delay per collective or pipeline hop, in microseconds. It still applies at a zero link rate. |
 | **Compute / link overlap** | How much of the shorter interval can overlap: 0 adds both times; 1 keeps the longer time. The viewer subtracts overlap × min(operator time, communication time) in each phase. |
@@ -65,8 +69,8 @@
 | **First token · TTFT** | Time to first token: the prefill time for the batch, including the projection to vocabulary logits. |
 | **Per output token · TPOT** | Time for one decode step after the first token. In Chat this uses the midpoint context length. A step produces one token per sequence, so its duration is not generally the reciprocal of aggregate throughput. |
 | **Throughput (tok/s)** | Tokens across all replicas divided by elapsed seconds. Multiply batch size by DP and by the token count per sequence: input tokens including image tokens for Prefill, one for Decode, or output tokens for Chat. |
-| **Devices** | Total devices in the configuration: TP × EP × PP × DP. |
-| **Capacity floor** | Devices needed to hold the current footprint of one replica if memory were evenly distributed. The estimate rounds up peak memory per device × TP × EP × PP ÷ device capacity. Changing TP, EP or PP can change the footprint. This estimate does not search for the smallest feasible configuration. |
+| **Devices** | Device ranks in the deployment: TP × PP × DP. EP reuses these ranks. |
+| **Capacity floor** | A memory-only lower bound for one complete expert group and its pipeline stages. Sum the stage footprints, multiply by TP and the number of attention replicas sharing experts, then divide by device capacity and round up. The result does not guarantee a valid partition. |
 
 ## Memory footprint
 
@@ -116,7 +120,9 @@
 | **Layers** | Number of decoder block executions, including repeated passes through shared layers. |
 | **Input modality** | Text + image means a vision configuration is available. A nonzero image size includes the vision path. |
 | **AA badge** | Open-weight model selected from the Artificial Analysis homepage on January 1, 2027. |
-| **Device class** | Choose Consumer, Server, Workstation or Edge before filtering by vendor or model name. Apple GPU profiles use a specific core count and shared system memory. For a smaller memory budget, use Custom device. An asterisk marks estimated FP16 rates. |
+| **Device class** | Choose Consumer, Server, Workstation or Edge before filtering by vendor or model name. Apple GPU profiles use a specific core count and shared system memory. For a smaller memory budget, use Custom device. An asterisk marks estimated FP16 rates. Switch versions within a series to see each device’s specifications and sources. |
+| **Hardware sources** | Choose a variant to see the rates for that exact device, then open Sources for the underlying specifications. Memory bandwidth is local to one device. Link rates are one-way and depend on topology. MI250 and MI250X use one logical GPU per die. A dash means no rate is provided. |
+| **Model size** | Filter by total parameters, including all experts. B means billion and T means trillion. The four ranges are below 10B, 10B to below 100B, 100B through 1T, and above 1T. |
 | **Vendor** | Filter by developer or manufacturer. In a selection dialog, combine a vendor with a name or ID. For an exact memory size, type 32 GB. |
 | **Released / Announced** | Model release or hardware announcement date. Sort within each vendor; select a date to view the source. |
 | **Find models or hardware** | Search by name, ID, vendor, date or architecture. A dash in a hardware column means the rate is unavailable. |
