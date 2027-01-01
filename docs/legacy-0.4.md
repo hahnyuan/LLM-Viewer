@@ -2,11 +2,11 @@
 
 # Running the 0.4 scripts
 
-Use these commands for the [original notebooks](../examples/) or code that imports `ModelAnalyzer`. For new experiments, start with [the 0.5 CLI example](../README.md#cli). Record the Git commit with your results: the two engines use different formulas.
+The [six original notebooks](https://github.com/hahnyuan/LLM-Viewer/tree/v0.5.5/examples) are archived with their source tree. Use the v0.5.5 tag to inspect them. They rely on older model adapters and local paths; check the proxy settings and output directory before running them. For new experiments, start with [the 0.5 CLI example](../README.md#cli). Record the Git commit with your results: the two engines use different formulas.
 
 ## Installation
 
-Run from the repository root. The legacy scripts use Transformers to fetch model configurations. For gated repositories, request access from the model owner and sign in with `hf auth login`.
+The scripts below still work from the current repository root. The legacy scripts use Transformers to fetch model configurations. For gated repositories, request access from the model owner and sign in with `hf auth login`.
 
 ```sh
 python3 -m pip install -r requirements.txt

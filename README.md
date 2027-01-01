@@ -67,7 +67,7 @@ The browser assumes 70% of peak compute and 82% of peak memory bandwidth. The ex
 | Look up a setting or metric | [Search Docs](https://llm-viewer.com/#docs) · [Full reference](docs/reference.md) |
 | Read a trace or check assumptions | [How estimates work](docs/estimates.md) |
 | Run the web app or call the HTTP API | [Local setup](frontend/README.md) |
-| Revisit a paper notebook or a 0.4 script | [Legacy guide](docs/legacy-0.4.md) · [Notebooks](examples/) |
+| Revisit a paper notebook or a 0.4 script | [Legacy guide](docs/legacy-0.4.md) · [Archived notebooks](https://github.com/hahnyuan/LLM-Viewer/tree/v0.5.5/examples) |
 | Check what changed | [Changelog](CHANGELOG.md) |
 
 ## Citation
