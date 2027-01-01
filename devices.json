@@ -1,0 +1,411 @@
+[
+  {
+    "id": "jetson_thor", "name": "Jetson AGX Thor T5000", "vendor": "NVIDIA", "released": "2025-08-25",
+    "memory_gb": 128, "bandwidth_gbps": 273, "fp16_tflops": 258.5,
+    "fp8_tflops": 517, "link_gbps": 0, "int8_tops": 0,
+    "source": "https://developer.nvidia.com/blog/introducing-nvidia-jetson-thor-the-ultimate-platform-for-physical-ai/"
+  },
+  {
+    "id": "amd_MI350X", "name": "AMD Instinct MI350X", "vendor": "AMD", "released": "2025-06-12",
+    "memory_gb": 288, "bandwidth_gbps": 8000, "fp16_tflops": 2300,
+    "fp8_tflops": 4600, "link_gbps": 0, "int8_tops": 4600,
+    "source": "https://www.amd.com/en/products/accelerators/instinct/mi350/mi350x.html"
+  },
+  {
+    "id": "amd_MI355X", "name": "AMD Instinct MI355X", "vendor": "AMD", "released": "2025-06-12",
+    "memory_gb": 288, "bandwidth_gbps": 8000, "fp16_tflops": 2500,
+    "fp8_tflops": 5000, "link_gbps": 0, "int8_tops": 5000,
+    "source": "https://www.amd.com/en/products/accelerators/instinct/mi350/mi355x.html"
+  },
+  {
+    "id": "nvidia_RTX5060Ti", "name": "GeForce RTX 5060 Ti 16 GB", "vendor": "NVIDIA", "released": "2025-04-15",
+    "memory_gb": 16, "bandwidth_gbps": 448, "fp16_tflops": 94.9,
+    "fp8_tflops": 0, "link_gbps": 0, "int8_tops": 0,
+    "source": "https://en.wikipedia.org/wiki/GeForce_RTX_50_series",
+    "release_source": "https://investor.nvidia.com/news/press-release-details/2025/NVIDIA-Blackwell-GeForce-RTX-Arrives-for-Every-Gamer-Starting-at-299/"
+  },
+  {
+    "id": "nvidia_RTX5060", "name": "GeForce RTX 5060", "vendor": "NVIDIA", "released": "2025-04-15",
+    "memory_gb": 8, "bandwidth_gbps": 448, "fp16_tflops": 76.8,
+    "fp8_tflops": 0, "link_gbps": 0, "int8_tops": 0,
+    "source": "https://en.wikipedia.org/wiki/GeForce_RTX_50_series",
+    "release_source": "https://investor.nvidia.com/news/press-release-details/2025/NVIDIA-Blackwell-GeForce-RTX-Arrives-for-Every-Gamer-Starting-at-299/"
+  },
+  {
+    "id": "nvidia_B300", "name": "NVIDIA HGX B300", "vendor": "NVIDIA", "released": "2025-03-18",
+    "memory_gb": 270, "bandwidth_gbps": 7700, "fp16_tflops": 2250,
+    "fp8_tflops": 4500, "link_gbps": 900, "int8_tops": 0,
+    "source": "https://resources.nvidia.com/en-us-blackwell-architecture/blackwell-ultra-datasheet?lx=AJq6FY",
+    "release_source": "https://nvidianews.nvidia.com/news/nvidia-blackwell-ultra-ai-factory-platform-paves-way-for-age-of-ai-reasoning"
+  },
+  {
+    "id": "nvidia_GB300", "name": "GB300 NVL72 · per GPU", "vendor": "NVIDIA", "released": "2025-03-18",
+    "memory_gb": 279, "bandwidth_gbps": 8000, "fp16_tflops": 2500,
+    "fp8_tflops": 5000, "link_gbps": 900, "int8_tops": 0,
+    "source": "https://resources.nvidia.com/en-us-blackwell-architecture/blackwell-ultra-datasheet?lx=AJq6FY",
+    "release_source": "https://nvidianews.nvidia.com/news/nvidia-blackwell-ultra-ai-factory-platform-paves-way-for-age-of-ai-reasoning"
+  },
+  {
+    "id": "nvidia_RTX_PRO_6000", "name": "RTX PRO 6000 Blackwell Workstation", "vendor": "NVIDIA", "released": "2025-03-18",
+    "memory_gb": 96, "bandwidth_gbps": 1792, "fp16_tflops": 503.8,
+    "fp8_tflops": 1007.6, "link_gbps": 0, "int8_tops": 0,
+    "source": "https://www.nvidia.com/content/dam/en-zz/Solutions/design-visualization/quadro-product-literature/NVIDIA-RTX-Blackwell-PRO-GPU-Architecture-v1.0.pdf#page=46",
+    "release_source": "https://nvidianews.nvidia.com/news/nvidia-blackwell-rtx-pro-workstations-servers-agentic-ai"
+  },
+  {
+    "id": "nvidia_RTX_PRO_6000_MaxQ", "name": "RTX PRO 6000 Blackwell Max-Q", "vendor": "NVIDIA", "released": "2025-03-18",
+    "memory_gb": 96, "bandwidth_gbps": 1792, "fp16_tflops": 438.9,
+    "fp8_tflops": 877.9, "link_gbps": 0, "int8_tops": 0,
+    "source": "https://www.nvidia.com/content/dam/en-zz/Solutions/design-visualization/quadro-product-literature/NVIDIA-RTX-Blackwell-PRO-GPU-Architecture-v1.0.pdf#page=46",
+    "release_source": "https://nvidianews.nvidia.com/news/nvidia-blackwell-rtx-pro-workstations-servers-agentic-ai"
+  },
+  {
+    "id": "nvidia_RTX5070", "name": "GeForce RTX 5070", "vendor": "NVIDIA", "released": "2025-01-06",
+    "memory_gb": 12, "bandwidth_gbps": 672, "fp16_tflops": 123.5,
+    "fp8_tflops": 0, "link_gbps": 0, "int8_tops": 0,
+    "source": "https://en.wikipedia.org/wiki/GeForce_RTX_50_series",
+    "release_source": "https://nvidianews.nvidia.com/news/nvidia-blackwell-geforce-rtx-50-series-opens-new-world-of-ai-computer-graphics"
+  },
+  {
+    "id": "nvidia_RTX5070Ti", "name": "GeForce RTX 5070 Ti", "vendor": "NVIDIA", "released": "2025-01-06",
+    "memory_gb": 16, "bandwidth_gbps": 896, "fp16_tflops": 177.4,
+    "fp8_tflops": 0, "link_gbps": 0, "int8_tops": 0,
+    "source": "https://en.wikipedia.org/wiki/GeForce_RTX_50_series",
+    "release_source": "https://nvidianews.nvidia.com/news/nvidia-blackwell-geforce-rtx-50-series-opens-new-world-of-ai-computer-graphics"
+  },
+  {
+    "id": "nvidia_RTX5080", "name": "GeForce RTX 5080", "vendor": "NVIDIA", "released": "2025-01-06",
+    "memory_gb": 16, "bandwidth_gbps": 960, "fp16_tflops": 225.1,
+    "fp8_tflops": 0, "link_gbps": 0, "int8_tops": 0,
+    "source": "https://en.wikipedia.org/wiki/GeForce_RTX_50_series",
+    "release_source": "https://nvidianews.nvidia.com/news/nvidia-blackwell-geforce-rtx-50-series-opens-new-world-of-ai-computer-graphics"
+  },
+  {
+    "id": "nvidia_RTX5090", "name": "GeForce RTX 5090", "vendor": "NVIDIA", "released": "2025-01-06",
+    "memory_gb": 32, "bandwidth_gbps": 1792, "fp16_tflops": 419.2,
+    "fp8_tflops": 838.4, "link_gbps": 0, "int8_tops": 0,
+    "source": "https://en.wikipedia.org/wiki/GeForce_RTX_50_series",
+    "release_source": "https://nvidianews.nvidia.com/news/nvidia-blackwell-geforce-rtx-50-series-opens-new-world-of-ai-computer-graphics"
+  },
+  {
+    "id": "nvidia_H200_NVL", "name": "H200 NVL · per GPU", "vendor": "NVIDIA", "released": "2024-11-18",
+    "memory_gb": 141, "bandwidth_gbps": 4800, "fp16_tflops": 835.5,
+    "fp8_tflops": 1670.5, "link_gbps": 450, "int8_tops": 1670.5,
+    "source": "https://www.nvidia.com/en-us/data-center/h200/",
+    "release_source": "https://blogs.nvidia.com/blog/hopper-h200-nvl/"
+  },
+  {
+    "id": "amd_MI325X", "name": "AMD Instinct MI325X", "vendor": "AMD", "released": "2024-10-10",
+    "memory_gb": 256, "bandwidth_gbps": 6000, "fp16_tflops": 1307.4,
+    "fp8_tflops": 2614.9, "link_gbps": 0, "int8_tops": 2600,
+    "source": "https://www.amd.com/en/products/accelerators/instinct/mi300/mi325x.html"
+  },
+  {
+    "id": "intel_Gaudi3", "name": "Intel Gaudi 3 · signed FP16", "vendor": "Intel", "released": "2024-04-09",
+    "memory_gb": 128, "bandwidth_gbps": 3700, "fp16_tflops": 459,
+    "fp8_tflops": 1678, "link_gbps": 600, "int8_tops": 0,
+    "source": "https://cdrdv2-public.intel.com/817486/gaudi-3-ai-accelerator-white-paper.pdf#page=11",
+    "release_source": "https://www.intel.com/content/www/us/en/newsroom/news/vision-2024-enterprise-ai-gaudi-3-open-systems-strategy.html"
+  },
+  {
+    "id": "nvidia_B200", "name": "NVIDIA HGX B200", "vendor": "NVIDIA", "released": "2024-03-18",
+    "memory_gb": 180, "bandwidth_gbps": 7700, "fp16_tflops": 2250,
+    "fp8_tflops": 4500, "link_gbps": 900, "int8_tops": 4500,
+    "source": "https://productinformation.ocf.co.uk/media/nvldqqds/blackwell-datasheet-4204213.pdf#page=8",
+    "release_source": "https://nvidianews.nvidia.com/news/nvidia-blackwell-platform-arrives-to-power-a-new-era-of-computing"
+  },
+  {
+    "id": "nvidia_GB200", "name": "GB200 NVL72 · per GPU", "vendor": "NVIDIA", "released": "2024-03-18",
+    "memory_gb": 186, "bandwidth_gbps": 8000, "fp16_tflops": 2500,
+    "fp8_tflops": 5000, "link_gbps": 900, "int8_tops": 0,
+    "source": "https://www.nvidia.com/en-us/data-center/gb200-nvl72/",
+    "release_source": "https://nvidianews.nvidia.com/news/nvidia-blackwell-platform-arrives-to-power-a-new-era-of-computing"
+  },
+  {
+    "id": "amd_MI300A", "name": "AMD Instinct MI300A", "vendor": "AMD", "released": "2023-12-06",
+    "memory_gb": 128, "bandwidth_gbps": 5300, "fp16_tflops": 980.6,
+    "fp8_tflops": 1960, "link_gbps": 0, "int8_tops": 1960,
+    "source": "https://www.amd.com/en/products/accelerators/instinct/mi300/mi300a.html"
+  },
+  {
+    "id": "amd_MI300X", "name": "AMD Instinct MI300X", "vendor": "AMD", "released": "2023-12-06",
+    "memory_gb": 192, "bandwidth_gbps": 5300, "fp16_tflops": 1307.4,
+    "fp8_tflops": 2614.9, "link_gbps": 0, "int8_tops": 2600,
+    "source": "https://www.amd.com/en/products/accelerators/instinct/mi300/mi300x.html"
+  },
+  {
+    "id": "nvidia_H200", "name": "NVIDIA H200 SXM", "vendor": "NVIDIA", "released": "2023-11-13",
+    "memory_gb": 141, "bandwidth_gbps": 4800, "fp16_tflops": 989.5,
+    "fp8_tflops": 1979, "link_gbps": 450, "int8_tops": 1979,
+    "source": "https://www.nvidia.com/en-us/data-center/h200/",
+    "release_source": "https://nvidianews.nvidia.com/news/nvidia-supercharges-hopper-the-worlds-leading-ai-computing-platform"
+  },
+  {
+    "id": "nvidia_H20", "name": "NVIDIA H20 96 GB", "vendor": "NVIDIA", "released": "2023-11",
+    "memory_gb": 96, "bandwidth_gbps": 4000, "fp16_tflops": 148,
+    "fp8_tflops": 296, "link_gbps": 450, "int8_tops": 296,
+    "source": "https://www.tomshardware.com/pc-components/gpus/the-tale-of-nvidias-hgx-h20-how-an-ai-gpu-became-a-political-lightning-rod",
+    "release_source": "https://www.nesc.cn/timerfiles/upload/report/2023/11/12/15813284.pdf#page=4"
+  },
+  {
+    "id": "atlas_A2", "name": "Atlas 800T A2 · 2.5 PF · per NPU", "vendor": "Huawei", "released": "2023-09",
+    "memory_gb": 64, "bandwidth_gbps": 1600, "fp16_tflops": 312.5,
+    "fp8_tflops": 0, "link_gbps": 0, "int8_tops": 0,
+    "source": "https://www.hiascend.com/cn/hardware/ai-server/900a2",
+    "release_source": "https://serverflow.ru/upload/iblock/3bf/q2u89s80gevj3m17qvilz9qxunjf4x9e/%D0%A0%D1%83%D0%BA%D0%BE%D0%B2%D0%BE%D0%B4%D1%81%D1%82%D0%B2%D0%BE%20%D0%BF%D0%BE%D0%BB%D1%8C%D0%B7%D0%BE%D0%B2%D0%B0%D1%82%D0%B5%D0%BB%D1%8F%20Huawei%20Atlas%20800T%20A2.pdf#page=7"
+  },
+  {
+    "id": "nvidia_L40S", "name": "NVIDIA L40S", "vendor": "NVIDIA", "released": "2023-08-08",
+    "memory_gb": 48, "bandwidth_gbps": 864, "fp16_tflops": 362.05,
+    "fp8_tflops": 733, "link_gbps": 0, "int8_tops": 733,
+    "source": "https://www.nvidia.com/en-us/data-center/l40s/",
+    "release_source": "https://nvidianews.nvidia.com/news/nvidia-global-data-center-system-manufacturers-to-supercharge-generative-ai-and-industrial-digitalization"
+  },
+  {
+    "id": "nvidia_RTX4070", "name": "GeForce RTX 4070", "vendor": "NVIDIA", "released": "2023-04",
+    "memory_gb": 12, "bandwidth_gbps": 504, "fp16_tflops": 116.8,
+    "fp8_tflops": 0, "link_gbps": 0, "int8_tops": 0,
+    "source": "https://en.wikipedia.org/wiki/GeForce_RTX_40_series"
+  },
+  {
+    "id": "nvidia_H100_NVL", "name": "H100 NVL · per GPU", "vendor": "NVIDIA", "released": "2023-03-21",
+    "memory_gb": 94, "bandwidth_gbps": 3900, "fp16_tflops": 835.5,
+    "fp8_tflops": 1670.5, "link_gbps": 300, "int8_tops": 1670.5,
+    "source": "https://www.nvidia.com/en-us/data-center/h100/",
+    "release_source": "https://nvidianews.nvidia.com/news/nvidia-launches-inference-platforms-for-large-language-models-and-generative-ai-workloads"
+  },
+  {
+    "id": "nvidia_H800_PCIe", "name": "NVIDIA H800 PCIe", "vendor": "NVIDIA", "released": "2023-03-21",
+    "memory_gb": 80, "bandwidth_gbps": 2000, "fp16_tflops": 756.5,
+    "fp8_tflops": 1513, "link_gbps": 200, "int8_tops": 1513,
+    "source": "https://servermall.com/upload/iblock/d78/4zfhbbs49vx592uxwp1yeuhuhxye9444/NVIDIA_H800_GPU_Datasheet.pdf#page=1",
+    "release_source": "https://finance.yahoo.com/news/nvidia-tweaks-flagship-h100-chip-161500447.html"
+  },
+  {
+    "id": "nvidia_H800_SXM", "name": "NVIDIA H800 SXM", "vendor": "NVIDIA", "released": "2023-03-21",
+    "memory_gb": 80, "bandwidth_gbps": 3350, "fp16_tflops": 989.5,
+    "fp8_tflops": 1979, "link_gbps": 200, "int8_tops": 1979,
+    "source": "https://servermall.com/upload/iblock/d78/4zfhbbs49vx592uxwp1yeuhuhxye9444/NVIDIA_H800_GPU_Datasheet.pdf#page=1",
+    "release_source": "https://finance.yahoo.com/news/nvidia-tweaks-flagship-h100-chip-161500447.html"
+  },
+  {
+    "id": "nvidia_L4", "name": "NVIDIA L4", "vendor": "NVIDIA", "released": "2023-03-21",
+    "memory_gb": 24, "bandwidth_gbps": 300, "fp16_tflops": 121,
+    "fp8_tflops": 242.5, "link_gbps": 0, "int8_tops": 242.5,
+    "source": "https://www.nvidia.com/en-us/data-center/l4/",
+    "release_source": "https://investor.nvidia.com/news/press-release-details/2023/NVIDIA-Launches-Inference-Platforms-for-Large-Language-Models-and-Generative-AI-Workloads/default.aspx"
+  },
+  {
+    "id": "nvidia_A800_80G_PCIe", "name": "NVIDIA A800 PCIe 80 GB", "vendor": "NVIDIA", "released": "2022-11",
+    "memory_gb": 80, "bandwidth_gbps": 1935, "fp16_tflops": 312,
+    "fp8_tflops": 0, "link_gbps": 200, "int8_tops": 624,
+    "source": "https://lenovopress.lenovo.com/lp1813-thinksystem-nvidia-a800-pcie-gpu",
+    "release_source": "https://www.gadgets360.com/laptops/news/nvidia-a800-advanced-chip-china-meets-us-export-controls-3500384"
+  },
+  {
+    "id": "nvidia_A800_80G_SXM", "name": "NVIDIA A800 SXM 80 GB", "vendor": "NVIDIA", "released": "2022-11",
+    "memory_gb": 80, "bandwidth_gbps": 2039, "fp16_tflops": 312,
+    "fp8_tflops": 0, "link_gbps": 200, "int8_tops": 624,
+    "source": "https://lenovopress.lenovo.com/lp1813-thinksystem-nvidia-a800-pcie-gpu",
+    "release_source": "https://www.gadgets360.com/laptops/news/nvidia-a800-advanced-chip-china-meets-us-export-controls-3500384"
+  },
+  {
+    "id": "nvidia_A6000_Ada", "name": "NVIDIA RTX 6000 Ada", "vendor": "NVIDIA", "released": "2022-09-20",
+    "memory_gb": 48, "bandwidth_gbps": 960, "fp16_tflops": 364.2,
+    "fp8_tflops": 728.5, "link_gbps": 0, "int8_tops": 728.5,
+    "source": "https://images.nvidia.com/aem-dam/en-zz/Solutions/technologies/NVIDIA-ADA-GPU-PROVIZ-Architecture-Whitepaper_1.1.pdf",
+    "release_source": "https://nvidianews.nvidia.com/news/nvidias-new-ada-lovelace-rtx-gpu-arrives-for-designers-and-creators"
+  },
+  {
+    "id": "nvidia_L40", "name": "NVIDIA L40", "vendor": "NVIDIA", "released": "2022-09-20",
+    "memory_gb": 48, "bandwidth_gbps": 864, "fp16_tflops": 181.05,
+    "fp8_tflops": 362.1, "link_gbps": 0, "int8_tops": 362.1,
+    "source": "https://images.nvidia.com/content/Solutions/data-center/vgpu-L40-datasheet.pdf",
+    "release_source": "https://nvidianews.nvidia.com/news/nvidia-announces-ovx-computing-systems-the-graphics-and-simulation-foundation-for-the-metaverse-powered-by-ada-lovelace-gpu"
+  },
+  {
+    "id": "nvidia_RTX4080", "name": "GeForce RTX 4080 16 GB", "vendor": "NVIDIA", "released": "2022-09-20",
+    "memory_gb": 16, "bandwidth_gbps": 716.8, "fp16_tflops": 194.9,
+    "fp8_tflops": 0, "link_gbps": 0, "int8_tops": 0,
+    "source": "https://en.wikipedia.org/wiki/GeForce_RTX_40_series",
+    "release_source": "https://nvidianews.nvidia.com/news/nvidia-delivers-quantum-leap-in-performance-introduces-new-era-of-neural-rendering-with-geforce-rtx-40-series/"
+  },
+  {
+    "id": "nvidia_RTX4090", "name": "GeForce RTX 4090", "vendor": "NVIDIA", "released": "2022-09-20",
+    "memory_gb": 24, "bandwidth_gbps": 1008, "fp16_tflops": 330.3,
+    "fp8_tflops": 660.6, "link_gbps": 0, "int8_tops": 660.6,
+    "source": "https://images.nvidia.com/aem-dam/Solutions/geforce/ada/nvidia-ada-gpu-architecture.pdf",
+    "release_source": "https://nvidianews.nvidia.com/news/nvidia-delivers-quantum-leap-in-performance-introduces-new-era-of-neural-rendering-with-geforce-rtx-40-series/"
+  },
+  {
+    "id": "amd_MI210", "name": "AMD Instinct MI210", "vendor": "AMD", "released": "2022-03-22",
+    "memory_gb": 64, "bandwidth_gbps": 1600, "fp16_tflops": 181,
+    "fp8_tflops": 0, "link_gbps": 0, "int8_tops": 181,
+    "source": "https://www.amd.com/en/products/accelerators/instinct/mi200/mi210.html"
+  },
+  {
+    "id": "jetson_agx_orin", "name": "Jetson AGX Orin 64 GB", "vendor": "NVIDIA", "released": "2022-03-22",
+    "memory_gb": 64, "bandwidth_gbps": 204.8, "fp16_tflops": 42.5,
+    "fp8_tflops": 0, "link_gbps": 0, "int8_tops": 85,
+    "source": "https://www.nvidia.com/en-us/autonomous-machines/embedded-systems/jetson-orin/",
+    "release_source": "https://forums.developer.nvidia.com/t/jetson-orin-modules-and-developer-kit-announcements/209135"
+  },
+  {
+    "id": "nvidia_H100_PCIe", "name": "NVIDIA H100 PCIe", "vendor": "NVIDIA", "released": "2022-03-22",
+    "memory_gb": 80, "bandwidth_gbps": 2000, "fp16_tflops": 756.5,
+    "fp8_tflops": 1513, "link_gbps": 300, "int8_tops": 1513,
+    "source": "https://www.pny.com/File%20Library/Company/Support/Product%20Brochures/NVIDIA%20Data%20Center%20GPUs/english/nvidia-h100-datasheet.pdf#page=2",
+    "release_source": "https://nvidianews.nvidia.com/news/nvidia-announces-hopper-architecture-the-next-generation-of-accelerated-computing"
+  },
+  {
+    "id": "nvidia_H100_SXM", "name": "NVIDIA H100 SXM", "vendor": "NVIDIA", "released": "2022-03-22",
+    "memory_gb": 80, "bandwidth_gbps": 3350, "fp16_tflops": 989.5,
+    "fp8_tflops": 1979, "link_gbps": 450, "int8_tops": 1979,
+    "source": "https://www.nvidia.com/en-us/data-center/h100/",
+    "release_source": "https://nvidianews.nvidia.com/news/nvidia-announces-hopper-architecture-the-next-generation-of-accelerated-computing"
+  },
+  {
+    "id": "nvidia_A2", "name": "NVIDIA A2", "vendor": "NVIDIA", "released": "2021-11-09",
+    "memory_gb": 16, "bandwidth_gbps": 200, "fp16_tflops": 18,
+    "fp8_tflops": 0, "link_gbps": 0, "int8_tops": 36,
+    "source": "https://www.nvidia.com/en-us/data-center/products/a2/",
+    "release_source": "https://nvidianews.nvidia.com/news/nvidia-announces-major-updates-to-triton-inference-server-as-25-000-companies-worldwide-deploy-nvidia-ai-inference"
+  },
+  {
+    "id": "amd_MI250", "name": "AMD Instinct MI250", "vendor": "AMD", "released": "2021-11-08",
+    "memory_gb": 128, "bandwidth_gbps": 3200, "fp16_tflops": 362.1,
+    "fp8_tflops": 0, "link_gbps": 0, "int8_tops": 362.1,
+    "source": "https://www.amd.com/en/products/accelerators/instinct/mi200/mi250.html"
+  },
+  {
+    "id": "amd_MI250X", "name": "AMD Instinct MI250X", "vendor": "AMD", "released": "2021-11-08",
+    "memory_gb": 128, "bandwidth_gbps": 3200, "fp16_tflops": 383,
+    "fp8_tflops": 0, "link_gbps": 0, "int8_tops": 383,
+    "source": "https://www.amd.com/en/products/accelerators/instinct/mi200/mi250x.html"
+  },
+  {
+    "id": "nvidia_A100_80G_PCIe", "name": "NVIDIA A100 PCIe 80 GB", "vendor": "NVIDIA", "released": "2021-06-28",
+    "memory_gb": 80, "bandwidth_gbps": 1935, "fp16_tflops": 312,
+    "fp8_tflops": 0, "link_gbps": 300, "int8_tops": 624,
+    "source": "https://www.nvidia.com/en-us/data-center/a100/",
+    "release_source": "https://nvidianews.nvidia.com/news/nvidia-and-global-partners-launch-new-hgx-a100-systems-to-accelerate-industrial-ai-and-hpc"
+  },
+  {
+    "id": "nvidia_RTX3070Ti", "name": "GeForce RTX 3070 Ti", "vendor": "NVIDIA", "released": "2021-05-31",
+    "memory_gb": 8, "bandwidth_gbps": 608, "fp16_tflops": 87,
+    "fp8_tflops": 0, "link_gbps": 0, "int8_tops": 0,
+    "source": "https://en.wikipedia.org/wiki/GeForce_RTX_30_series",
+    "release_source": "https://www.nvidia.com/en-us/geforce/news/rtx-3080-ti-3070-ti-graphics-cards/"
+  },
+  {
+    "id": "nvidia_RTX3080Ti", "name": "GeForce RTX 3080 Ti", "vendor": "NVIDIA", "released": "2021-05-31",
+    "memory_gb": 12, "bandwidth_gbps": 912, "fp16_tflops": 136,
+    "fp8_tflops": 0, "link_gbps": 0, "int8_tops": 0,
+    "source": "https://en.wikipedia.org/wiki/GeForce_RTX_30_series",
+    "release_source": "https://www.nvidia.com/en-us/geforce/news/rtx-3080-ti-3070-ti-graphics-cards/"
+  },
+  {
+    "id": "nvidia_A10", "name": "NVIDIA A10", "vendor": "NVIDIA", "released": "2021-04",
+    "memory_gb": 24, "bandwidth_gbps": 600, "fp16_tflops": 125,
+    "fp8_tflops": 0, "link_gbps": 0, "int8_tops": 250,
+    "source": "https://www.nvidia.com/en-us/data-center/products/a10-gpu/",
+    "release_source": "https://nvidianews.nvidia.com/news/nvidia-sets-ai-inference-records-introduces-a30-and-a10-gpus-for-enterprise-servers"
+  },
+  {
+    "id": "nvidia_A16", "name": "NVIDIA A16 · per GPU (4 per card)", "vendor": "NVIDIA", "released": "2021-04",
+    "memory_gb": 16, "bandwidth_gbps": 200, "fp16_tflops": 17.9,
+    "fp8_tflops": 0, "link_gbps": 0, "int8_tops": 35.9,
+    "source": "https://lenovopress.lenovo.com/lp1815-thinksystem-nvidia-a16-64gb-gen4-pcie-passive-gpu",
+    "release_source": "https://forums.developer.nvidia.com/t/nvidia-a10-and-a16-launched/175338"
+  },
+  {
+    "id": "nvidia_A30", "name": "NVIDIA A30", "vendor": "NVIDIA", "released": "2021-04",
+    "memory_gb": 24, "bandwidth_gbps": 933, "fp16_tflops": 165,
+    "fp8_tflops": 0, "link_gbps": 0, "int8_tops": 330,
+    "source": "https://www.nvidia.com/en-us/data-center/products/a30-gpu/",
+    "release_source": "https://nvidianews.nvidia.com/news/nvidia-sets-ai-inference-records-introduces-a30-and-a10-gpus-for-enterprise-servers"
+  },
+  {
+    "id": "nvidia_RTX3060", "name": "GeForce RTX 3060 12 GB", "vendor": "NVIDIA", "released": "2021-01-12",
+    "memory_gb": 12, "bandwidth_gbps": 360, "fp16_tflops": 51.2,
+    "fp8_tflops": 0, "link_gbps": 0, "int8_tops": 0,
+    "source": "https://en.wikipedia.org/wiki/GeForce_RTX_30_series",
+    "release_source": "https://nvidianews.nvidia.com/news/nvidia-introduces-geforce-rtx-3060-next-generation-of-the-worlds-most-popular-gpu"
+  },
+  {
+    "id": "amd_MI100", "name": "AMD Instinct MI100", "vendor": "AMD", "released": "2020-11-16",
+    "memory_gb": 32, "bandwidth_gbps": 1200, "fp16_tflops": 184.6,
+    "fp8_tflops": 0, "link_gbps": 0, "int8_tops": 92.3,
+    "source": "https://www.amd.com/en/products/accelerators/instinct/mi100.html"
+  },
+  {
+    "id": "nvidia_A100_80G", "name": "NVIDIA A100 SXM 80 GB", "vendor": "NVIDIA", "released": "2020-11-16",
+    "memory_gb": 80, "bandwidth_gbps": 2039, "fp16_tflops": 312,
+    "fp8_tflops": 0, "link_gbps": 300, "int8_tops": 624,
+    "source": "https://www.nvidia.com/en-us/data-center/a100/",
+    "release_source": "https://nvidianews.nvidia.com/news/nvidia-doubles-down-announces-a100-80gb-gpu-supercharging-worlds-most-powerful-gpu-for-ai-supercomputing"
+  },
+  {
+    "id": "nvidia_A40", "name": "NVIDIA A40", "vendor": "NVIDIA", "released": "2020-10-05",
+    "memory_gb": 48, "bandwidth_gbps": 696, "fp16_tflops": 149.7,
+    "fp8_tflops": 0, "link_gbps": 56.25, "int8_tops": 299.3,
+    "source": "https://images.nvidia.com/content/Solutions/data-center/a40/nvidia-a40-datasheet.pdf",
+    "release_source": "https://www.storagereview.com/news/nvidia-rtx-a6000-a40-announced"
+  },
+  {
+    "id": "nvidia_A6000", "name": "NVIDIA RTX A6000", "vendor": "NVIDIA", "released": "2020-10-05",
+    "memory_gb": 48, "bandwidth_gbps": 768, "fp16_tflops": 154.8,
+    "fp8_tflops": 0, "link_gbps": 56.25, "int8_tops": 309.7,
+    "source": "https://images.nvidia.com/aem-dam/en-zz/Solutions/technologies/NVIDIA-ADA-GPU-PROVIZ-Architecture-Whitepaper_1.1.pdf",
+    "release_source": "https://www.storagereview.com/news/nvidia-rtx-a6000-a40-announced"
+  },
+  {
+    "id": "nvidia_RTX3070", "name": "GeForce RTX 3070", "vendor": "NVIDIA", "released": "2020-09-01",
+    "memory_gb": 8, "bandwidth_gbps": 448, "fp16_tflops": 81.3,
+    "fp8_tflops": 0, "link_gbps": 0, "int8_tops": 0,
+    "source": "https://en.wikipedia.org/wiki/GeForce_RTX_30_series",
+    "release_source": "https://nvidianews.nvidia.com/news/nvidia-delivers-greatest-ever-generational-leap-in-performance-with-geforce-rtx-30-series-gpus"
+  },
+  {
+    "id": "nvidia_RTX3080", "name": "GeForce RTX 3080 10 GB", "vendor": "NVIDIA", "released": "2020-09-01",
+    "memory_gb": 10, "bandwidth_gbps": 760, "fp16_tflops": 119,
+    "fp8_tflops": 0, "link_gbps": 0, "int8_tops": 0,
+    "source": "https://en.wikipedia.org/wiki/GeForce_RTX_30_series",
+    "release_source": "https://nvidianews.nvidia.com/news/nvidia-delivers-greatest-ever-generational-leap-in-performance-with-geforce-rtx-30-series-gpus"
+  },
+  {
+    "id": "nvidia_RTX3090", "name": "GeForce RTX 3090", "vendor": "NVIDIA", "released": "2020-09-01",
+    "memory_gb": 24, "bandwidth_gbps": 936, "fp16_tflops": 142,
+    "fp8_tflops": 0, "link_gbps": 56.25, "int8_tops": 0,
+    "source": "https://en.wikipedia.org/wiki/GeForce_RTX_30_series",
+    "release_source": "https://nvidianews.nvidia.com/news/nvidia-delivers-greatest-ever-generational-leap-in-performance-with-geforce-rtx-30-series-gpus"
+  },
+  {
+    "id": "nvidia_A100_40G", "name": "NVIDIA A100 SXM 40 GB", "vendor": "NVIDIA", "released": "2020-05-14",
+    "memory_gb": 40, "bandwidth_gbps": 1555, "fp16_tflops": 312,
+    "fp8_tflops": 0, "link_gbps": 300, "int8_tops": 624,
+    "source": "https://developer.nvidia.com/blog/nvidia-ampere-architecture-in-depth/",
+    "release_source": "https://nvidianews.nvidia.com/news/nvidias-new-ampere-data-center-gpu-in-full-production"
+  },
+  {
+    "id": "nvidia_T4", "name": "Tesla T4", "vendor": "NVIDIA", "released": "2018-09-12",
+    "memory_gb": 16, "bandwidth_gbps": 320, "fp16_tflops": 65,
+    "fp8_tflops": 0, "link_gbps": 0, "int8_tops": 130,
+    "source": "https://www.nvidia.com/en-us/data-center/tesla-t4/",
+    "release_source": "https://nvidianews.nvidia.com/news/new-nvidia-data-center-inference-platform-to-fuel-next-wave-of-ai-powered-services"
+  },
+  {
+    "id": "nvidia_V100", "name": "Tesla V100 PCIe 32 GB", "vendor": "NVIDIA", "released": "2018-03",
+    "memory_gb": 32, "bandwidth_gbps": 900, "fp16_tflops": 112,
+    "fp8_tflops": 0, "link_gbps": 0, "int8_tops": 0,
+    "source": "https://images.nvidia.com/content/technologies/volta/pdf/volta-v100-datasheet.pdf#page=1",
+    "release_source": "https://images.nvidia.com/content/tesla/pdf/Tesla-V100-PCIe-Product-Brief.pdf#page=2"
+  },
+  {
+    "id": "nvidia_V100_SXM2", "name": "Tesla V100 SXM2 32 GB", "vendor": "NVIDIA", "released": "2018-03",
+    "memory_gb": 32, "bandwidth_gbps": 900, "fp16_tflops": 125,
+    "fp8_tflops": 0, "link_gbps": 150, "int8_tops": 0,
+    "source": "https://images.nvidia.com/content/technologies/volta/pdf/volta-v100-datasheet.pdf#page=1",
+    "release_source": "https://images.nvidia.com/content/tesla/pdf/Tesla-V100-PCIe-Product-Brief.pdf#page=2"
+  }
+]

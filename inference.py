@@ -4,7 +4,7 @@ from functools import lru_cache
 from math import ceil, sqrt
 
 from catalog import MODELS
-from devices import DEVICES, resolve
+from devices import ALIASES, DEVICES, resolve
 from operators import Trace, shape
 
 
@@ -262,9 +262,11 @@ def catalog():
             s["image_size"] = 224
         total, _ = evaluate(model, s, 1, 1, False)
         models.append(dict(id=model["id"], name=model["name"], family=model["family"],
+                           vendor=model["vendor"], released=model["released"],
+                           release_source=model.get("release_source", model["source"]),
                            source=model["source"], aa=bool(model.get("aa")), hidden=model["hidden"],
                            vocab=model["vocab"], layers=len(model["layers"]),
                            context=model["context"], kinds=sorted({x["kind"] for x in model["layers"]}),
                            vision=bool(model.get("vision")), params=total["params"],
                            active_params=total["active_params"]))
-    return dict(models=models, hardware=list(DEVICES.values()))
+    return dict(models=models, hardware=list(DEVICES.values()), hardware_aliases=ALIASES)
