@@ -6,15 +6,15 @@ After=network.target
 User=llmviewer
 Group=llmviewer
 WorkingDirectory=/srv/llm-viewer/current
-Environment=HF_HOME=/srv/llm-viewer/hf HF_HUB_OFFLINE=1 OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1
-ExecStart=/srv/llm-viewer/runtime/bin/gunicorn -w 2 -b 127.0.0.1:5051 --timeout 30 --max-requests 2000 --max-requests-jitter 200 backend_app:app
+Environment=LLM_VIEWER_OFFLINE=1
+ExecStart=/srv/llm-viewer/runtime/bin/gunicorn --preload -w 2 -b 127.0.0.1:5051 --timeout 30 --max-requests 2000 --max-requests-jitter 200 viewer_api:app
 Restart=always
 RestartSec=3
 NoNewPrivileges=true
 PrivateTmp=true
 ProtectHome=true
 ProtectSystem=strict
-MemoryMax=1250M
+MemoryMax=300M
 
 [Install]
 WantedBy=multi-user.target
