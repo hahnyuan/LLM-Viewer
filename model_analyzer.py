@@ -214,8 +214,8 @@ class ModelAnalyzer:
             }
         }
         """
-        assert seqlen > 0
-        assert batchsize > 0
+        if seqlen <= 0 or batchsize <= 0 or tp_size <= 0:
+            raise ValueError("Sequence length, batch size and TP size must be positive")
         self.results = {"decode": {}, "prefill": {}}
         if kv_bit is None:
             kv_bit = a_bit
@@ -237,6 +237,13 @@ class ModelAnalyzer:
         num_key_value_heads = config.get_num_key_value_heads(model_params)
         num_hidden_layers = config.get_num_hidden_layers(model_params)
 
+        if num_attention_heads % tp_size or num_key_value_heads % tp_size:
+            raise ValueError("TP size must divide both attention and KV heads (no KV replication)")
+        if hidden_size % num_attention_heads or config.get_intermediate_size(model_params) % tp_size:
+            raise ValueError("Incompatible hidden size, attention heads or FFN sharding")
+        head_size = hidden_size // num_attention_heads
+        num_attention_heads //= tp_size
+        num_key_value_heads //= tp_size
         linear_layers = config.get_linear_layers(model_params, tp_size)
         for name, (ic, oc) in linear_layers.items():
             # for linear layers
@@ -264,8 +271,7 @@ class ModelAnalyzer:
                 store_kv_cache=(0 if is_normal_proj else oc * batchsize * seqlen * kv_byte),
             )
 
-        # for attention
-        head_size = hidden_size // num_attention_heads
+        # Attention costs use each rank’s local heads.
         # for decode
         qk_matmul_OPs = seqlen * head_size * num_attention_heads * batchsize * 2
         sv_matmul_OPs = 1 * head_size * seqlen * num_attention_heads * batchsize * 2
