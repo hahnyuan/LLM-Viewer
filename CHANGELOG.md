@@ -1,5 +1,9 @@
 # Changelog
 
+## v0.5.0 · 2027-01-01
+
+LLM Viewer 0.5 adds 58 offline model presets, rank-local operator traces, expert routing, recurrent state and image estimates. Compare saved runs, sweep one input or export a trace from the dependency-free [web viewer](https://llm-viewer.com). Use `python3 -m llm_viewer analyze --full` from a checkout for the same engine. Estimates are theoretical. The 0.4 compatibility endpoints retain their original accounting; results across engines can differ.
+
 ## v0.4.1 · 2027-01-01
 
 Maintenance has resumed. This release corrects inference estimates and makes the viewer easier to run locally. **Recompute older reports before comparing versions.**
