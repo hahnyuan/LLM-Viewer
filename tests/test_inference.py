@@ -1,0 +1,63 @@
+"""Analytical checks on independent shapes and the complete offline catalog."""
+import math
+
+import pytest
+
+from catalog import MODELS, parse_config
+from inference import analyze, catalog
+
+
+@pytest.mark.parametrize("name", MODELS)
+def test_complete_stage_and_shapes(name):
+    model = MODELS[name]
+    config = dict(model=name, prompt=257, output=5, image_size=224 if "vision" in model else 0)
+    result = analyze(config)
+    summary = result["summary"]
+    assert summary["params"] >= summary["active_params"] > 0
+    assert math.isclose(summary["latency"], summary["ttft"] + 4 * summary["tpot"])
+    assert math.isclose(summary["throughput"] * summary["latency"], 5)
+    for layer in result["layers"]:
+        seen = set()
+        for op in layer["ops"]:
+            assert set(op["inputs"]) <= seen
+            assert op["name"] not in seen
+            assert op["input"] and op["output"]
+            seen.add(op["name"])
+    assert summary["params"] == analyze(dict(config, stage="decode"))["summary"]["params"]
+
+
+def test_local_dense_layer_by_hand():
+    model = parse_config(dict(hidden_size=64, intermediate_size=128, num_hidden_layers=1,
+                              num_attention_heads=4, num_key_value_heads=2, vocab_size=1024))
+    result = analyze(dict(prompt=12, batch=2, stage="prefill"), model)
+    summary = result["summary"]
+    assert summary["cache"] == 2 * 12 * 2 * 16 * 2 * 2
+    assert summary["params"] == 64 * (2 * 1024 + 3 * 64 + 3 * 128 + 3)
+    assert summary["throughput"] * summary["latency"] == pytest.approx(24)
+    op = next(op for op in result["layers"][1]["ops"] if op["name"] == "Query")
+    assert op["flops"] == 2 * 24 * 64 * 64
+
+
+def test_parallel_communication_and_resident_memory():
+    name = "Qwen/Qwen4-35B-A3B"
+    base = analyze(dict(model=name, output=1))["summary"]
+    scaled = analyze(dict(model=name, output=1, tp=2, ep=2, link_gbps=100))["summary"]
+    assert scaled["communication"] > 0
+    assert scaled["gpus"] == 4
+    assert scaled["weights"] < base["weights"] / 2
+    assert scaled["params"] == base["params"]
+
+
+def test_catalog_and_hybrid_capacity():
+    assert len(catalog()["models"]) == len(MODELS)
+    config = dict(model="Qwen/Qwen3.5-35B-A3B", stage="decode", batch=2)
+    short, long = [analyze(dict(config, prompt=n))["summary"] for n in (128, 2048)]
+    assert short["max_context"] == long["max_context"]
+    assert short["cache"] < long["cache"] < 16 * short["cache"]
+
+
+@pytest.mark.parametrize("setting", [dict(batch=0), dict(output=10**9), dict(link_gbps=-1),
+                                      dict(ep=3), dict(a_bits=3), dict(hardware={"memory_gb": 1})])
+def test_reject_unsupported_request(setting):
+    with pytest.raises(ValueError):
+        analyze(dict(model="facebook/opt-125m", **setting))
