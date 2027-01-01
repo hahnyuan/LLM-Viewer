@@ -24,7 +24,7 @@ def test_canonical_hardware_and_bookmarks():
     devices = catalog()["hardware"]
     ids = {d["id"] for d in devices}
     assert len(ids) == len(devices)
-    assert {"intel_Gaudi3", "amd_MI355X", "nvidia_RTX5080", "nvidia_L4", "atlas_A2"} <= ids
+    assert {"intel_Gaudi3", "amd_MI355X", "nvidia_RTX5080", "nvidia_L4", "apple_M4_Max_40GPU", "intel_Arc_B580", "amd_RX9070XT"} <= ids
     assert resolve("nvidia_A100")["id"] == "nvidia_A100_40G"
     assert resolve("nvidia_H100")["id"] == "nvidia_H100_SXM"
     for alias, target in catalog()["hardware_aliases"].items():
@@ -35,3 +35,15 @@ def test_canonical_hardware_and_bookmarks():
         estimate = analyze(dict(model="facebook/opt-125m", hardware=device["id"]))
         assert estimate["summary"]["latency"] > 0
         assert estimate["summary"]["capacity"] == profile["memory_gb"] * 1e9
+
+
+def test_device_categories_and_shared_memory():
+    hardware = catalog()["hardware"]
+    assert {d["vendor"] for d in hardware} == {"AMD", "Apple", "Intel", "NVIDIA"}
+    assert {d["segment"] for d in hardware} == {"Consumer", "Server", "Workstation", "Edge"}
+    assert resolve("intel_Arc_B580")["segment"] == "Consumer"
+    assert resolve("intel_Max_1550")["segment"] == "Server"
+    mac = resolve("apple_M4_Max_40GPU")
+    assert mac["unified"] and mac["memory_gb"] == 128
+    estimate = analyze(dict(model="facebook/opt-125m", hardware=mac["id"]))
+    assert any("Unified memory" in message for message in estimate["warnings"])

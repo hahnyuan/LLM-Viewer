@@ -54,7 +54,7 @@ def settings(request, model):
     rate = fast if low_precision and fast else hardware["fp16_tflops"]
     s.update(peak=rate * 1e12 * s["compute_efficiency"],
              bandwidth=hardware["bandwidth_gbps"] * 1e9 * s["bandwidth_efficiency"],
-             capacity=hardware["memory_gb"] * 1e9)
+             capacity=hardware["memory_gb"] * 1e9, unified=hardware.get("unified", False))
     return s
 
 
@@ -242,6 +242,8 @@ def analyze(request, model=None):
                  gpus=gpus * s["dp"], max_batch=int(max(0, capacity - fixed) * batch / variable),
                  max_context=max_context, min_gpus=ceil((fixed + variable) * gpus / capacity))
     warnings = []
+    if s["unified"]:
+        warnings.append("Unified memory is shared with the OS and apps. This preset uses the full unified memory capacity and an estimated FP16 vector rate for the GPU.")
     if total["memory"] > capacity:
         warnings.append("Estimated memory exceeds device capacity. Timing assumes the model fits.")
     if model["context"] and prompt + steps > model["context"]:
