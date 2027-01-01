@@ -70,7 +70,7 @@ def invalid(error):
 @app.get("/")
 @app.get("/healthz")
 def health():
-    return {"version": "0.5.1", "status": "ok"}
+    return {"version": "0.5.2", "status": "ok"}
 
 
 @app.get("/readyz")

@@ -1,5 +1,9 @@
 # Changelog
 
+## v0.5.2 · 2027-01-01
+
+The web viewer now starts with a GeForce RTX 5090, 16,384 prompt tokens and 2,048 output tokens. When a request exceeds device memory, the viewer shows the shortfall and suggests a setting to try. The [worked example](https://github.com/hahnyuan/LLM-Viewer/blob/v0.5.2/README.md) follows one request from the memory warning to the operators in Block 4. CLI and API defaults are unchanged.
+
 ## v0.5.1 · 2027-01-01
 
 Browse 58 models and 60 hardware profiles by vendor and release date. The graph now opens on the full network in execution order. Select a block to inspect its operators, then return to the same node. Separate lanes keep long connections clear, and the new site icon refines the original LLM Viewer eye.
