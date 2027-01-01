@@ -44,12 +44,17 @@ def peak_activations(graph, results, input_bytes):
 
 
 class ModelAnalyzer:
-    def __init__(self, model_id, hardware, config_file=None, source="huggingface"):
+    def __init__(self, model_id, hardware, config_file=None, source="huggingface",
+                 *, compute_efficiency=1.0, bandwidth_efficiency=1.0):
         """
         source: 'huggingface' or 'DiT'
         """
         self.model_id = model_id
         self.hardware = hardware
+        if not (0 < compute_efficiency <= 1 and 0 < bandwidth_efficiency <= 1):
+            raise ValueError("Compute and bandwidth efficiencies must be in (0, 1]")
+        self.compute_efficiency = compute_efficiency
+        self.bandwidth_efficiency = bandwidth_efficiency
         if source == "huggingface":
             # Read standard HF config data, never execute code from a model repo.
             # ChatGLM ships its own Config class: the raw fields suffice here.
@@ -563,7 +568,8 @@ class ModelAnalyzer:
         else:
             max_OPS = hardware_params[self.hardware]["FP16"]
         onchip_buffer = hardware_params[self.hardware]["onchip_buffer"]
-        return bandwidth, max_OPS, onchip_buffer
+        return (bandwidth * self.bandwidth_efficiency,
+                max_OPS * self.compute_efficiency, onchip_buffer)
 
     def get_model_info(self):
         if self.config.get_num_attention_heads(self.model_params) != self.config.get_num_key_value_heads(

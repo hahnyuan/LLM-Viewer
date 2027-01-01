@@ -33,9 +33,17 @@ parser.add_argument(
 )
 parser.add_argument("--link-gbps", type=float, default=0,
                     help="Effective one-way GB/s per rank (0: report bytes only)")
+parser.add_argument("--compute-efficiency", type=float, default=1.0,
+                    help="Fraction of peak compute rate, in (0, 1]")
+parser.add_argument("--bandwidth-efficiency", type=float, default=1.0,
+                    help="Fraction of peak memory bandwidth, in (0, 1]")
 args = parser.parse_args()
 
-analyzer = ModelAnalyzer(args.model_id, args.hardware, args.config_file,source=args.source)
+analyzer = ModelAnalyzer(
+    args.model_id, args.hardware, args.config_file,
+    source=args.source, compute_efficiency=args.compute_efficiency,
+    bandwidth_efficiency=args.bandwidth_efficiency,
+)
 results = analyzer.analyze(
     batchsize=args.batchsize,
     seqlen=args.seqlen,

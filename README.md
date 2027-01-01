@@ -83,6 +83,20 @@ Chat sums operations, traffic and time, but reports maximum resident memory.
 Each memory component is its own maximum and may peak at a different step.
 A single decode analysis takes the context length **including** its current KV.
 
+### Comparing hardware and measurements
+
+By default the analyzer uses peak compute and bandwidth. For sensitivity
+analysis, both CLIs accept `--compute-efficiency 0.6 --bandwidth-efficiency 0.8`
+(example values, not measurements). In Python, pass `compute_efficiency`
+and `bandwidth_efficiency` to `ModelAnalyzer`. Estimate them separately from
+sustained throughput and bandwidth on your target system, divided by the
+corresponding hardware peaks. Validate on different prompts and batch sizes.
+Low-bit workloads use the INT8 peak when all three precisions are at most
+8 bits; this is not a native INT4/INT2 throughput estimate.
+These global factors cannot capture kernel choice, scheduling, contention or
+launch overhead. Hardware rankings and absolute latencies still need validation
+with the same runtime, precision, parallelism and workload.
+
 ### Counting attention work and traffic
 
 - `load_act`, `store_act` and KV fields are **bytes transferred**, not live
