@@ -242,7 +242,7 @@ class ModelAnalyzer:
             block_size_r = min(math.ceil(onchip_buffer / (kv_byte * head_size)), head_size)
             n_blocks_r = math.ceil(1 / block_size_r)
             q_numel = (1) * head_size * batchsize * num_attention_heads * a_byte
-            o_numel = 1 * seqlen * batchsize * num_attention_heads * a_byte
+            o_numel = 1 * head_size * batchsize * num_attention_heads * a_byte
             self._analyze_to_results(
                 "decode",
                 name,
@@ -338,7 +338,7 @@ class ModelAnalyzer:
             block_size_r = min(math.ceil(onchip_buffer / (kv_byte * head_size)), head_size)
             n_blocks_r = math.ceil(seqlen / block_size_r)
             q_numel = seqlen * head_size * batchsize * num_attention_heads * a_byte
-            o_numel = seqlen * seqlen * batchsize * num_attention_heads * a_byte
+            o_numel = seqlen * head_size * batchsize * num_attention_heads * a_byte
             self._analyze_to_results(
                 "prefill",
                 name,
