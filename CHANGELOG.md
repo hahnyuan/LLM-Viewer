@@ -1,5 +1,9 @@
 # Changelog
 
+## v0.5.4 · 2027-01-01
+
+The web viewer starts at 70% of peak compute and 82% of peak memory bandwidth. All settings stay visible, with hardware utilization above parallelism. Hover over a field or search the [75-entry reference](https://llm-viewer.com/#docs). Repeated analyses reuse recent results in the tab, and a sweep sends up to 16 configurations in one request.
+
 ## v0.5.3 · 2027-01-01
 
 The web demo opens with 4-bit weights on an RTX 5090 (W4A16KV16). Select a preset or set each width separately: 16, 8, 6, 5, 4, 3, 2, 1.58 or 1 bit. The model heading shows the active combination. **Parallelism** opens by default. **Hardware utilization** has its own panel and uses percentages; the API still accepts fractions of peak.
