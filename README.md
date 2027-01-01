@@ -130,6 +130,16 @@ link rate of zero reports traffic only and omits communication time.
 TP shards attention and FFN, but replicates the output head. TP must divide
 both query and KV head counts; KV replication is not modeled.
 
+### Are multimodal models supported?
+
+The built-in LLM adapters cover text decoders. For a model such as LLaVA,
+you can analyze a compatible **text backbone only** by using its standalone
+configuration and including projected image tokens in the prompt length.
+This excludes the vision encoder and projector. The separate DiT example
+does not model a full VLM or a robotics action decoder. See
+[the VLA proposal](https://github.com/hahnyuan/LLM-Viewer/pull/27) for work
+on those pipelines outside this release.
+
 ### Local and custom models
 
 Point the CLI at a Hugging Face ID or a directory with `config.json`. The
