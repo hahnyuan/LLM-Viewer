@@ -41,6 +41,11 @@
             <option value="8">8</option>
         </select>
     </div>
+    <div class="config_div" v-if="tp_size > 1">
+        Link (GB/s per rank):
+        <input type="number" min="0" v-model.number.lazy="link_gbps">
+        <small v-if="!link_gbps">0: show traffic only, exclude communication time.</small>
+    </div>
     <!-- <div class="config_div">
         Generation Length:
         <input type="range" min="1" max="4096" value="1024" oninput="gen_length.innerText = this.value">
@@ -97,7 +102,7 @@
         <h3>{{ inference_stage }}</h3>
         <div v-for="(value, key) in total_results[inference_stage]" :key="key" class="network-wise-info-item">
             <span v-if="['bound'].includes(key)">{{ key }}: {{ value }}</span>
-            <span v-else-if="['inference_time'].includes(key)">{{ key }}: {{ strNumberTime(value) }}</span>
+            <span v-else-if="['inference_time', 'communication_time'].includes(key)">{{ key }}: {{ strNumberTime(value) }}</span>
             <span v-else>{{ key }}: {{ strNumber(value) }}</span>
         </div>
         <p>NOTE: The time estimated by the roofline model represents the theoretical performance that the hardware can achieve. 
@@ -109,7 +114,7 @@
         <h3>Prefill</h3>
         <div v-for="(value, key) in total_results['prefill']" :key="key" class="network-wise-info-item">
             <span v-if="['bound'].includes(key)">{{ key }}: {{ value }}</span>
-            <span v-else-if="['inference_time'].includes(key)">{{ key }}: {{ strNumberTime(value) }}</span>
+            <span v-else-if="['inference_time', 'communication_time'].includes(key)">{{ key }}: {{ strNumberTime(value) }}</span>
             <span v-else>{{ key }}: {{ strNumber(value) }}</span>
         </div>
     </div>
@@ -117,7 +122,7 @@
         <h3>Prefill</h3>
         <div v-for="(value, key) in total_results['chat']" :key="key" class="network-wise-info-item">
             <span v-if="['bound'].includes(key)">{{ key }}: {{ value }}</span>
-            <span v-else-if="['inference_time'].includes(key)">{{ key }}: {{ strNumberTime(value) }}</span>
+            <span v-else-if="['inference_time', 'communication_time'].includes(key)">{{ key }}: {{ strNumberTime(value) }}</span>
             <span v-else>{{ key }}: {{ strNumber(value) }}</span>
         </div>
     </div> -->
@@ -138,6 +143,11 @@ const batch_size = ref(1);
 const seq_length = ref(1024);
 const gen_length = ref(1);
 const tp_size = ref(1);
+const link_gbps = ref(0);
+watch(link_gbps, (n) => {
+    global_inference_config.value.link_gbps = n || 0
+    global_update_trigger.value += 1
+})
 const w_quant = ref('FP16');
 const a_quant = ref('FP16');
 const kv_quant = ref('FP16');

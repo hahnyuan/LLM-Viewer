@@ -31,6 +31,8 @@ parser.add_argument(
     default=1,
     help="the number of devices for tensor parallelism to use"
 )
+parser.add_argument("--link-gbps", type=float, default=0,
+                    help="Effective one-way GB/s per rank (0: report bytes only)")
 args = parser.parse_args()
 
 analyzer = ModelAnalyzer(args.model_id, args.hardware, args.config_file,source=args.source)
@@ -41,6 +43,7 @@ results = analyzer.analyze(
     a_bit=args.a_bit,
     kv_bit=args.kv_bit,
     use_flashattention=args.use_flashattention,
-    tp_size=args.tp_size
+    tp_size=args.tp_size,
+    link_gbps=args.link_gbps,
 )
 analyzer.save_csv()

@@ -22,6 +22,8 @@ parser.add_argument(
     default=1,
     help="the number of devices for tensor parallelism to use"
 )
+parser.add_argument("--link-gbps", type=float, default=0,
+                    help="Effective one-way GB/s per rank (0: report bytes only)")
 args = parser.parse_args()
 
 analyzer=ModelAnalyzer(args.model_id,args.hardware,args.config_file)
@@ -33,7 +35,8 @@ ret = analyzer.analyze_generate_task(
     args.a_bit,
     args.kv_bit,
     args.use_flashattention,
-    tp_size=args.tp_size
+    tp_size=args.tp_size,
+    link_gbps=args.link_gbps,
 )
 elapse = ret["inference_time"]
 prefill_elapse = ret["prefill_time"]

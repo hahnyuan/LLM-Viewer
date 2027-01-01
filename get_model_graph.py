@@ -47,7 +47,8 @@ def get_model_graph(model_id, hardware, config_path, inference_config):
 
     analyzer = get_analyer(model_id, hardware, config_path)
     settings = dict(batchsize=batch_size, w_bit=w_bit, a_bit=a_bit, kv_bit=kv_bit,
-                    use_flashattention=use_flashattention, tp_size=tp_size)
+                    use_flashattention=use_flashattention, tp_size=tp_size,
+                    link_gbps=float(inference_config.get("link_gbps", 0)))
     stage = inference_config["stage"]
     if stage == "chat":
         if not 1 <= gen_length <= 4096:
@@ -73,6 +74,8 @@ def get_model_graph(model_id, hardware, config_path, inference_config):
             "description": f"OPs:{str_number(OPs)}, Access:{str_number(memory_access)}",
             "info": info,
         }
+        if info.get("bound") == "communication":
+            node["description"] = f"Ring traffic: {str_number(info['communication_bytes'])}B"
         if GQA and name in ["qk_matmul", "sv_matmul"]:
             node["label"] += "(GQA)"
         nodes.append(node)
@@ -84,6 +87,14 @@ def get_model_graph(model_id, hardware, config_path, inference_config):
         layer_graph = analyzer.config.flashattention_transformer_layer_graph
     else:
         layer_graph = analyzer.config.transformer_layer_graph
+    if tp_size > 1:
+        reductions = {"out_proj": "attn_all_reduce", "down_proj": "mlp_all_reduce"}
+        expanded = {}
+        for name, inputs in layer_graph.items():
+            expanded[name] = [reductions.get(source, source) for source in inputs]
+            if name in reductions:
+                expanded[reductions[name]] = [name]
+        layer_graph = expanded
     total_results = result["total_results"]
     result = result[stage]
 

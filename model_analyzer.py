@@ -17,6 +17,8 @@ ALL_DATA_NAMES = [
     "load_kv_cache",
     "store_kv_cache",
     "inference_time",
+    "communication_bytes",
+    "communication_time",
 ]
 
 
@@ -120,6 +122,8 @@ class ModelAnalyzer:
             "load_kv_cache": load_kv_cache,
             "store_kv_cache": store_kv_cache,
             "inference_time": inference_time,
+            "communication_bytes": 0,
+            "communication_time": 0,
         }
 
     def save_csv(self, save_path=None):
@@ -145,14 +149,15 @@ class ModelAnalyzer:
                 )
                 # legend
                 f.write(
-                    f"layer_name,OPs,Access,arithmetic_intensity,performance,bound,load_weight,load_act,store_act,load_kv_cache,store_kv_cache,inference_time\n"
+                    f"layer_name,OPs,Access,arithmetic_intensity,performance,bound,load_weight,load_act,store_act,load_kv_cache,store_kv_cache,inference_time,communication_bytes,communication_time\n"
                 )
             with open(file_name, "a+") as f:
                 for layer_name, result in self.results[stage].items():
                     f.write(
                         f"{layer_name},{str_number(result['OPs'])},{str_number(result['memory_access'])}B,{str_number(result['arithmetic_intensity'])},{str_number(result['performance'])},"
                         f"{result['bound']},{str_number(result['load_weight'])}B,{str_number(result['load_act'])}B,{str_number(result['store_act'])}B,{str_number(result['load_kv_cache'])}B,"
-                        f"{str_number(result['store_kv_cache'])}B,{str_number_time(result['inference_time'])}s\n"
+                        f"{str_number(result['store_kv_cache'])}B,{str_number_time(result['inference_time'])}s,"
+                        f"{str_number(result['communication_bytes'])}B,{str_number_time(result['communication_time'])}s\n"
                     )
 
     def analyze(
@@ -164,7 +169,8 @@ class ModelAnalyzer:
         kv_bit=None,
         use_flashattention=False,
         kv_token_ratio=1,
-        tp_size: int = 1
+        tp_size: int = 1,
+        link_gbps: float = 0,
     ):
         """
         seqlen: sequence length
@@ -455,6 +461,22 @@ class ModelAnalyzer:
                 store_kv_cache=0,
             )
 
+        # Ring all-reduce after both row-parallel projections. Link rate is
+        # effective outbound GB/s per rank, not aggregate duplex bandwidth.
+        if not math.isfinite(link_gbps) or link_gbps < 0:
+            raise ValueError("Link bandwidth must be a nonnegative finite number")
+        if tp_size > 1:
+            for stage, tokens in (("prefill", seqlen), ("decode", 1)):
+                payload = batchsize * tokens * hidden_size * a_byte
+                traffic = 2 * (tp_size - 1) / tp_size * payload
+                seconds = traffic / (link_gbps * 1e9) if link_gbps else 0
+                for name in ("attn_all_reduce", "mlp_all_reduce"):
+                    op = dict.fromkeys(ALL_DATA_NAMES, 0)
+                    op.update(bound="communication", performance=0, arithmetic_intensity=0,
+                              communication_bytes=traffic, communication_time=seconds,
+                              inference_time=seconds)
+                    self.results[stage][name] = op
+
         # compute total
         total_results = {"decode": {}, "prefill": {}}
         for data_name in ALL_DATA_NAMES:
@@ -514,6 +536,8 @@ class ModelAnalyzer:
                 for key in ALL_DATA_NAMES:
                     nodes[name][key] += op[key]
         for node in nodes.values():
+            if node["bound"] == "communication":
+                continue
             node["arithmetic_intensity"] = node["OPs"] / node["memory_access"]
             node["performance"] = node["OPs"] / node["inference_time"]
         self.results = result
@@ -522,11 +546,11 @@ class ModelAnalyzer:
 
     def analyze_generate_task(
         self, prompt_len, gen_len, batchsize, w_bit=16, a_bit=16, kv_bit=None,
-        use_flashattention=False, tp_size=1,
+        use_flashattention=False, tp_size=1, link_gbps=0,
     ):
         totals = self.analyze_chat(
             prompt_len, gen_len, batchsize=batchsize, w_bit=w_bit, a_bit=a_bit,
-            kv_bit=kv_bit, use_flashattention=use_flashattention, tp_size=tp_size,
+            kv_bit=kv_bit, use_flashattention=use_flashattention, tp_size=tp_size, link_gbps=link_gbps,
         )["total_results"]
         elapsed = totals["chat"]["inference_time"]
         return {"inference_time": elapsed, "prefill_time": totals["prefill"]["inference_time"],

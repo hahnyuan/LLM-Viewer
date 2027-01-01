@@ -83,6 +83,16 @@ Chat sums operations, traffic and time, but reports maximum resident memory.
 Each memory component is its own maximum and may peak at a different step.
 A single decode analysis takes the context length **including** its current KV.
 
+### Tensor parallelism
+
+`--tp-size 2 --link-gbps 100` models a 100 **GB/s** effective one-way link per
+rank. Each block adds two in-place ring all-reduces after the attention output
+and FFN down projections. Each sends `2 × (TP − 1) / TP × activation bytes`
+per rank. Times are added without overlap or startup latency. The default
+link rate of zero reports traffic only and omits communication time.
+TP shards attention and FFN, but replicates the output head. TP must divide
+both query and KV head counts; KV replication is not modeled.
+
 ### Local and custom models
 
 Point the CLI at a Hugging Face ID or a directory with `config.json`. The
