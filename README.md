@@ -83,6 +83,29 @@ Chat sums operations, traffic and time, but reports maximum resident memory.
 Each memory component is its own maximum and may peak at a different step.
 A single decode analysis takes the context length **including** its current KV.
 
+### Counting attention work and traffic
+
+- `load_act`, `store_act` and KV fields are **bytes transferred**, not live
+  activations saved for training. Q, K and V are separate projections here:
+  each reads the hidden state once (2 × batch × sequence × hidden bytes
+  for FP16). Q writes an activation; K and V write the KV cache using their
+  own precision and head count. A fused QKV kernel can share input reads.
+- Both attention paths use the same dense QK and PV operation counts and
+  approximate softmax as five operations per score. The FlashAttention
+  option changes modeled traffic: it avoids materializing the score matrix
+  in HBM, accounts for repeated KV tile reads and charges initialization
+  and writeback of one output buffer. The tile estimate uses the hardware
+  buffer field as a proxy, not a measured kernel launch configuration.
+- Online softmax can update running maxima and normalizers and rescale
+  partial outputs per tile. These extra operations and causal tile skipping
+  are not simulated. Extra arithmetic does not necessarily increase runtime:
+  each operator costs `max(OPs / peak_OPS, bytes / bandwidth)`. In a
+  bandwidth-bound kernel, reduced traffic can outweigh added arithmetic.
+- Footprints estimate live out-of-place block activations in graph order,
+  a full KV cache and projection weights including the LM head. Embedding
+  lookups, allocator overhead, scratch workspaces and kernel fusion outside
+  the specified attention path are not simulated.
+
 ### Tensor parallelism
 
 `--tp-size 2 --link-gbps 100` models a 100 **GB/s** effective one-way link per
