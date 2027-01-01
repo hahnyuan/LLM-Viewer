@@ -50,6 +50,8 @@ def get_model_graph(model_id, hardware, config_path, inference_config):
                     use_flashattention=use_flashattention, tp_size=tp_size,
                     link_gbps=float(inference_config.get("link_gbps", 0)))
     stage = inference_config["stage"]
+    if stage not in {"prefill", "decode", "chat"}:
+        raise ValueError("Unknown inference stage")
     if stage == "chat":
         if not 1 <= gen_length <= 4096:
             raise ValueError("GenerateLength must be between 1 and 4096")

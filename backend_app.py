@@ -1,5 +1,4 @@
 from flask import Flask, request
-from flask import render_template
 from flask_cors import CORS
 from get_model_graph import get_model_graph
 from backend_settings import avaliable_hardwares,avaliable_model_ids
@@ -14,6 +13,11 @@ def invalid_settings(error):
     return {"error": str(error)}, 400
 
 
+@app.errorhandler(OSError)
+def unavailable_config(error):
+    return {"error": "Cannot load model configuration. Check connectivity and model access."}, 503
+
+
 @app.route("/")
 def index():
     return "backend server ready."
@@ -21,6 +25,10 @@ def index():
 
 @app.route("/get_graph", methods=["POST"])
 def get_graph():
+    if request.json["model_id"] not in avaliable_model_ids:
+        raise ValueError("Select a supported model")
+    if request.json["hardware"] not in avaliable_hardwares:
+        raise ValueError("Select a supported hardware target")
     inference_config = request.json["inference_config"]
     nodes, edges, total_results, hardware_info = get_model_graph(
         request.json["model_id"],

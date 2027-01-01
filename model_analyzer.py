@@ -564,6 +564,8 @@ class ModelAnalyzer:
     def get_hardware_info(self):
         bandwidth = hardware_params[self.hardware]["bandwidth"]
         if self.w_bit <= 8 and self.a_bit <= 8 and self.kv_bit <= 8:
+            if "INT8" not in hardware_params[self.hardware]:
+                raise ValueError(f"No INT8 peak configured for {self.hardware}")
             max_OPS = hardware_params[self.hardware]["INT8"]
         else:
             max_OPS = hardware_params[self.hardware]["FP16"]

@@ -31,3 +31,17 @@ def test_request_state_is_not_shared(llama):
     assert first.seqlen == 64
     assert first.results is not second.results
     _template.cache_clear()
+
+
+def test_unavailable_int8_peak_returns_client_error(llama):
+    from backend_app import app
+    from get_model_graph import _template
+    _template.cache_clear()
+    config = dict(stage="decode", seq_length=64, gen_length=1, batch_size=1,
+                  tp_size=1, a_quant="INT8", w_quant="INT8", kv_quant="INT8",
+                  use_flashattention=False)
+    response = app.test_client().post("/get_graph", json=dict(
+        model_id=llama.model_id, hardware="intel_13900k", inference_config=config))
+    _template.cache_clear()
+    assert response.status_code == 400
+    assert "INT8" in response.json["error"]
