@@ -33,9 +33,10 @@ For the whole model, prefill produces the first output token in an estimated 228
 
 | Setting | Interpretation in 0.5 |
 | --- | --- |
-| `w_bits`, `a_bits`, `kv_bits` | Widths of weights, activations and cached state. Below 16 bits, weights also need 2 bytes of metadata per 128 values. |
-| Compute ceiling | If both weights and activations are 8 bits or narrower, the estimator uses the first available peak in this order: FP8, INT8, FP16. Wider formats use FP16 throughput, even for 32-bit traffic. |
-| `compute_efficiency`, `bandwidth_efficiency` | Fractions of the specified peaks, both 1 by default. Use sustained rates measured on the target device to choose these fractions. |
+| `w_bits`, `a_bits`, `kv_bits` | Choose 16, 8, 6, 5, 4, 3, 2, 1.58 or 1 bit independently for weights, activations and cached state. For example, `W4A8KV8` means 4-bit weights, 8-bit activations and an 8-bit cache. The 1.58 setting estimates average packed bits per value. |
+| Weight metadata | Below 16 bits, the estimate includes 2 bytes of scale metadata per 128 weights. |
+| Compute ceiling | If both weights and activations are 8 bits or narrower, the estimator uses the first available peak in this order: FP8, INT8, FP16. Wider formats use FP16 throughput. A selected width does not imply hardware support for that format. |
+| `compute_efficiency`, `bandwidth_efficiency` | The API and CLI use fractions of peak, both 1 by default. Under **Hardware utilization**, the viewer uses percentages: enter 75 for an API value of 0.75. |
 | `flash` | Fused attention omits writes and reads of the full score matrix. This changes traffic and temporary storage, not the dense operation count. |
 | `image_size` | Use `448` for a 448 × 448 image on a vision preset. Zero selects the text backbone alone. The vision estimate covers patches, encoder blocks and projection. |
 | MoE routing | The estimator assumes uniform, independent routing across tokens. More tokens can touch more experts even when each token selects the same number. All local expert weights occupy memory. |
