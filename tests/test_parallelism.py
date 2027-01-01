@@ -42,7 +42,10 @@ def test_uneven_pipeline_places_embeddings_and_head_on_their_actual_stages():
     result = analyze(dict(pp=2, prompt=128, stage="prefill", link_us=10), model)
     first, last = result["pipeline"]
     assert first["cache"] / last["cache"] == pytest.approx(3 / 2)
-    assert first["weights"] > last["weights"]
+    assert (first["weights"], last["weights"]) == (353024, 279168)
+    output = result["layers"][-1]["ops"]
+    assert output[-1]["name"] == "LM head"
+    assert output[0]["name"] == "Pipeline transfer" and not output[0]["inputs"]
     assert result["summary"]["peak_stage"] == 1
     assert result["summary"]["memory"] == first["memory"]
     assert result["summary"]["communication"] == pytest.approx(10e-6)

@@ -96,17 +96,18 @@ def stages(model, s, tokens, context, prefill):
         yield f"{positions[0]} · {name}", layer["kind"], len(positions), len(weights), block
 
     final = Trace(s, batch, 1, h)
+    # Display all stage-boundary transfers before the output head, without a false logits dependency.
+    if s["pp"] > 1:
+        data = shape(batch, tokens, h)
+        final.add("Pipeline transfer", 0, batch * tokens * h * final.a, data, data, link=True)
+        for field in ("seconds", "bytes"):
+            final.ops[-1][field] *= s["pp"] - 1
     final.norm("Final norm")
     final.linear("LM head", h, ceil(model["vocab"] / s["tp"]), s["tp"])
     if model["tied"]:
         final.params = final.active = h
         if s["pp"] == 1:
             final.local = h
-    if s["pp"] > 1:
-        data = shape(batch, tokens, h)
-        final.add("Pipeline transfer", 0, batch * tokens * h * final.a, data, data, link=True)
-        for field in ("seconds", "bytes"):
-            final.ops[-1][field] *= s["pp"] - 1
     yield "Output", "output", 1, 1, final
 
 
