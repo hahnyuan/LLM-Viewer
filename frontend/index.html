@@ -1,13 +1,36 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
-  <head>
-    <meta charset="UTF-8">
-    <link rel="icon" href="/eye.ico">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>LLM-Viewer</title>
-  </head>
-  <body>
-    <div id="app"></div>
-    <script type="module" src="/src/main.js"></script>
-  </body>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="description" content="Explore inference latency, memory use and operator bottlenecks across language models and hardware.">
+  <title>LLM Viewer · Inference analysis</title>
+  <link rel="icon" href="./mark.svg">
+  <link rel="stylesheet" href="./src/style.css">
+  <script type="module" src="./src/app.js"></script>
+</head>
+<body>
+  <header>
+    <a href="#analysis" class="brand"><img src="./mark.svg" width="33" height="33" alt="">LLM Viewer</a>
+    <nav aria-label="Workspace">
+      <a href="#analysis">Analysis</a>
+      <a href="#compare">Compare</a>
+      <a href="#models">Models</a>
+      <a href="#hardware">Hardware</a>
+      <a href="#docs">Docs</a>
+    </nav>
+    <div class="actions">
+      <a class="repo" href="https://github.com/hahnyuan/LLM-Viewer" target="_blank" rel="noopener">GitHub ↗</a>
+      <button id="theme" aria-label="Toggle color theme"></button>
+    </div>
+  </header>
+  <main>
+    <aside id="controls" hidden></aside>
+    <div id="view" aria-live="polite">
+      <noscript>Enable JavaScript to run the viewer.</noscript>
+    </div>
+  </main>
+  <dialog id="modal" aria-labelledby="modal-title"></dialog>
+  <div role="status" id="toast" hidden></div>
+</body>
 </html>

@@ -1,25 +1,12 @@
 {
-  "name": "llmviewer",
-  "version": "0.4.1",
+  "name": "llm-viewer",
+  "version": "0.5.0",
   "private": true,
   "type": "module",
+  "engines": { "node": ">=20" },
   "scripts": {
-    "dev": "vite",
-    "build": "vite build",
-    "preview": "vite preview"
-  },
-  "dependencies": {
-    "@antv/g6": "^4.8.24",
-    "@vitejs/plugin-vue": "^5.0.4",
-    "@vue/cli-service": "^5.0.8",
-    "axios": "^1.6.7",
-    "chart.js": "^4.4.2",
-    "chartjs-plugin-annotation": "^3.0.1",
-    "numeral": "^2.0.6",
-    "vite": "^5.1.5",
-    "vue": "^3.4.21"
-  },
-  "devDependencies": {
-    "gh-pages": "^6.1.1"
+    "build": "node tools.js build",
+    "dev": "node tools.js dev",
+    "preview": "node tools.js preview"
   }
 }

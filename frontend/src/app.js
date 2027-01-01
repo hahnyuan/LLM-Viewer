@@ -1,0 +1,572 @@
+import { html, bytes, time, number, graph, operatorDetails, operators, memory, roofline, timeline } from './charts.js'
+
+const $ = selector => document.querySelector(selector)
+const desktop = matchMedia('(min-width:881px)')
+desktop.addEventListener('change', () => { if ($('#drawer')) $('#drawer').open = desktop.matches })
+const view = $('#view')
+const controls = $('#controls')
+const modal = $('#modal')
+const defaults = {
+  stage: 'chat', batch: 1, prompt: 2048, output: 128, w_bits: 8, a_bits: 16, kv_bits: 16,
+  flash: true, tp: 1, ep: 1, pp: 1, dp: 1, link_gbps: 0, link_us: 0, overlap: 0,
+  compute_efficiency: 1, bandwidth_efficiency: 1, image_size: 0
+}
+const icons = {
+  share: 'M8 9l8-4M8 15l8 4M8 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0M22 4a3 3 0 1 1-6 0 3 3 0 0 1 6 0M22 20a3 3 0 1 1-6 0 3 3 0 0 1 6 0',
+  download: 'M12 3v13m-5-5 5 5 5-5M4 16v4h16v-4',
+  moon: 'M20 15A9 9 0 0 1 9 4a9 9 0 1 0 11 11Z',
+  sun: 'M17 12a5 5 0 1 1-10 0 5 5 0 0 1 10 0M12 1v2m0 18v2M1 12h2m18 0h2M4 4l2 2m12 12 2 2m0-16-2 2M6 18l-2 2',
+  tune: 'M3 7h4m5 0h9M7 5h5v4H7zM3 17h9m5 0h4M12 15h5v4h-5z',
+  clock: 'M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0M12 7v5l4 2',
+  bolt: 'M14 2 4 14h7l-1 8 10-13h-7z',
+  stack: 'm2 7 10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5',
+  chip: 'M5 5h14v14H5ZM9 9h6v6H9zM9 2v3m6-3v3M9 19v3m6-3v3M2 9h3m-3 6h3m14-6h3m-3 6h3'
+}
+const icon = name => `<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="${icons[name]}"/></svg>`
+const params = n => number(n).replace(/ ([kMGT])$/, (_, p) => p === 'G' ? 'B' : p)
+const byId = (list, id) => list.find(item => item.id === id)
+const model = config => byId(catalog.models, config.model)
+const device = config => typeof config.hardware === 'object' ? config.hardware : byId(catalog.hardware, config.hardware)
+let catalog, config, report, request, noticeTimer
+let page = 'analysis', layer = 0, selected = 0, zoom = 'auto'
+let comparisons = [], pinned = [], sweepKey = 'batch', sweepValues = '1, 2, 4, 8, 16, 32'
+
+function notice(message) {
+  clearTimeout(noticeTimer)
+  $('#toast').textContent = message
+  $('#toast').hidden = false
+  noticeTimer = setTimeout(() => { $('#toast').hidden = true }, 3000)
+}
+
+function theme(dark) {
+  document.documentElement.dataset.theme = dark ? 'dark' : 'light'
+  $('#theme').innerHTML = icon(dark ? 'sun' : 'moon')
+  try { localStorage.setItem('theme', dark ? 'dark' : 'light') } catch {}
+}
+
+async function api(path, payload, signal) {
+  const response = await fetch('/api/' + path, payload ? {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload), signal
+  } : {})
+  const data = await response.json().catch(() => null)
+  if (!response.ok || !data) throw new Error(data?.error || 'The analysis API did not respond. Check the server and retry.')
+  return data
+}
+
+function field(key, label, value, min, max, step = 1) {
+  return `<label>${label}<input name="${key}" type="number" min="${min}" step="${step}" ${max == null ? '' : `max="${max}"`} value="${html(value)}" required></label>`
+}
+
+function options(items, current) {
+  return items.map(item => {
+    const id = item.id ?? item
+    return `<option value="${html(id)}" ${current === id ? 'selected' : ''}>${html(item.name ?? id)}</option>`
+  }).join('')
+}
+
+function chooser(key, label, items, current) {
+  return `<label>${label}<select name="${key}">${options(items, current)}</select></label>`
+}
+
+function configuration() {
+  const c = config, hw = device(c)
+  const custom = typeof c.hardware === 'object'
+  const bits = [1, 2, 4, 8, 16, 32]
+  const advanced = $('#advanced')?.open ?? false
+  const open = $('#drawer')?.open ?? desktop.matches
+  controls.innerHTML = `<details id="drawer" ${open ? 'open' : ''}>
+    <summary>${icon('tune')} Configuration</summary>
+    <form id="settings">
+      <div class="spread"><h2>${icon('tune')} Configuration</h2><button class="link" type="button" data-action="reset">Reset</button></div>
+      ${chooser('model', 'Model', catalog.models, c.model)}
+      ${chooser('hardware', 'Hardware', custom ? [hw, ...catalog.hardware] : catalog.hardware, hw.id)}
+      <button class="link" type="button" data-action="custom">${custom ? 'Edit custom device' : '+ Custom device'}</button>
+      <fieldset><legend>Inference</legend>
+        <div class="segmented">${['chat','prefill','decode'].map(s =>
+          `<label><input type="radio" name="stage" value="${s}" ${s === c.stage ? 'checked' : ''}>${s}</label>`).join('')}</div>
+        <div class="row">
+          ${field('batch', 'Batch size', c.batch, 1, 65536)}
+          ${field('prompt', c.stage === 'decode' ? 'Context tokens' : 'Prompt tokens', c.prompt, 1, 1e7)}
+        </div>
+        <div class="row">
+          ${c.stage === 'chat' ? field('output', 'Output tokens', c.output, 1, 65536) : ''}
+          ${model(c).vision ? field('image_size', 'Image side (px)', c.image_size, 0, 4096) : ''}
+        </div>
+      </fieldset>
+      <fieldset><legend>Precision · bits</legend>
+        <div class="row">
+          ${chooser('w_bits','Weights',bits,c.w_bits)}
+          ${chooser('a_bits','Activations',bits,c.a_bits)}
+          ${chooser('kv_bits','KV / state',bits,c.kv_bits)}
+        </div>
+        <label class="switch">FlashAttention<input type="checkbox" name="flash" ${c.flash ? 'checked' : ''}></label>
+      </fieldset>
+      <details id="advanced" ${advanced ? 'open' : ''}><summary>Parallelism & efficiency</summary>
+        <div class="row">${['tp','ep','pp','dp'].map(k => field(k, k.toUpperCase(), c[k], 1, 1024)).join('')}</div>
+        <div class="row">${field('link_gbps','Link (GB/s)', c.link_gbps, 0, 1e7, 'any')}
+          ${field('link_us','Startup (µs)', c.link_us, 0, 1e7, 'any')}</div>
+        ${field('overlap','Compute / link overlap (0–1)',c.overlap,0,1,'any')}
+        <div class="row">${field('compute_efficiency', 'Compute ratio', c.compute_efficiency, 1e-6, 1, 'any')}
+          ${field('bandwidth_efficiency','Memory ratio', c.bandwidth_efficiency, 1e-6, 1, 'any')}</div>
+      </details>
+      <button class="primary run">Run analysis →</button>
+    </form>
+  </details>`
+}
+
+function readSettings() {
+  const form = $('#settings')
+  if (!form?.reportValidity()) return false
+  const data = new FormData(form)
+  for (const key of Object.keys(defaults)) {
+    if (data.has(key)) config[key] = key === 'stage' ? data.get(key) : Number(data.get(key))
+  }
+  config.flash = data.has('flash')
+  config.model = data.get('model')
+  if (data.get('hardware') !== device(config).id) config.hardware = data.get('hardware')
+  if (!model(config).vision) config.image_size = 0
+  return true
+}
+
+function tools() {
+  return `<div class="actions">
+    <button title="Share current analysis" data-action="share">${icon('share')} Share</button>
+    <button data-action="export">${icon('download')} Export</button>
+  </div>`
+}
+
+function metric(symbol, title, value, note) {
+  return `<section class="metric"><h3>${icon(symbol)}${title}</h3><strong>${value}</strong><small>${note}</small></section>`
+}
+
+const legend = `<div class="legend"><span><i class="memory"></i>Memory</span><span><i class="compute"></i>Compute</span><span><i class="communication"></i>Link</span></div>`
+const warn = messages => messages.length ? `<div class="warning">${messages.map(m => html(m)).join('<br>')}</div>` : ''
+
+function analysis() {
+  const {summary: s, layers, warnings} = report
+  const c = config
+  const stage = {chat:'Generation', prefill:'Prefill', decode:'Decode'}[c.stage]
+  view.innerHTML = `<div class="spread title">
+    <div><div class="kicker">${html(device(c).name)} · ${stage} · Estimated</div>
+    <h1>${html(model(c).name)}</h1></div>${tools()}</div>
+    ${warn(warnings)}
+    <div class="metrics">
+      ${metric('clock', 'Latency', time(s.latency), c.stage === 'decode' ? 'One decode step' : `First token · ${time(s.ttft)}`)}
+      ${metric('bolt', 'Throughput', number(s.throughput,'tok/s'), c.stage === 'prefill' ? 'Prompt tokens' : `Per output token · ${time(s.tpot)}`)}
+      ${metric('stack', 'Peak memory', bytes(s.memory), `Per device · ${bytes(s.capacity)} total`)}
+      ${metric('chip', 'Devices', s.gpus, `Capacity floor · ${s.min_gpus ?? '—'}`)}
+    </div>
+    <section id="graph" class="panel">
+      <div class="head"><h2>Computation graph</h2><select id="layer" aria-label="Layer group">
+        ${layers.map((l,i) => `<option value="${i}">${html(l.name)} × ${l.count}</option>`).join('')}
+      </select>
+      <div class="actions zoom"><button data-action="out" aria-label="Zoom out">−</button>
+        <button data-action="fit">Fit</button><button data-action="in" aria-label="Zoom in">+</button>
+      </div></div>
+      <div class="canvas"><div class="spread">${legend}<span>Select a node for details</span></div>
+        <span class="swipe">Swipe to explore or choose Fit</span><div id="diagram" class="scroll"></div></div>
+      <div id="details"></div><small id="positions"></small>
+    </section>
+    <div class="pair">
+      <section class="panel chart"><div class="head"><h2>Roofline</h2><small>Log scale</small></div>
+        <div id="roof"></div><small id="intensity"></small></section>
+      <section class="panel chart"><div class="head"><h2>Memory footprint</h2><small>Per device</small></div>${memory(s)}</section>
+    </div>
+    <section class="panel chart"><div class="head"><h2>Execution timeline</h2><small>Grouped by layer type · before overlap</small></div>
+      <div class="phases"><span><i class="memory"></i>Memory-bound <b>${time(s.memory_time)}</b></span>
+        <span><i class="compute"></i>Compute-bound <b>${time(s.compute_time)}</b></span>
+        <span><i class="communication"></i>Communication <b>${time(s.communication)}</b></span></div>
+      <small class="section-divider">Time by layer group</small>
+      ${timeline(layers)}</section>
+    <section id="ops" class="panel"><div class="head"><h2>Operators</h2><small id="layer-name"></small></div><div id="table"></div></section>
+    <section class="panel chart"><h2>Network totals & limits</h2><dl class="facts">
+      ${Object.entries({'Parameters':params(s.params), 'Active':params(s.active_params), Work:number(s.ops,'OP'),
+        Traffic:bytes(s.traffic), 'Max batch':s.max_batch ?? '—', 'Max context':s.max_context?.toLocaleString('en-US') ?? '—'}).map(([k,v]) =>
+         `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}
+    </dl></section>
+    <footer>Roofline estimates depend on peak rates and efficiency settings. <a href="#docs">Read assumptions →</a></footer>`
+  const attention = layers.findIndex(l => l.ops.some(op => op.name === 'Query'))
+  chooseLayer(attention >= 0 ? attention : Math.max(0, layers.findIndex(l => l.count > 1)))
+}
+
+function chooseLayer(index) {
+  layer = index
+  $('#layer').value = String(layer)
+  const group = report.layers[layer]
+  $('#layer-name').textContent = group.name + ' · one instance'
+  const positions = group.positions || []
+  $('#positions').textContent = [positions.length ? 'Layers ' + positions.join(', ') : '',
+    config.stage === 'chat' ? 'Prefill shapes · costs include generation' : ''].filter(Boolean).join('  /  ')
+  $('#diagram').scrollLeft = 0
+  selectOp(0)
+}
+
+function selectOp(index, reveal = false) {
+  selected = index
+  const ops = report.layers[layer].ops, op = ops[index]
+  if (!op) return
+  const left = $('#diagram').scrollLeft
+  $('#diagram').innerHTML = graph(ops, index)
+  applyZoom()
+  $('#diagram').scrollLeft = left
+  $('#details').innerHTML = operatorDetails(op)
+  $('#roof').innerHTML = roofline(ops, selected, report.peak_ops, report.bandwidth)
+  $('#intensity').textContent = op.name + ' · ' + (op.bytes ? number(op.flops / op.bytes) + ' OP/B' : op.bound)
+  $('#table').innerHTML = operators(ops, selected)
+  if (reveal) $('.node.selected').scrollIntoView({block:'nearest', inline:'center'})
+}
+
+function applyZoom() {
+  const svg = $('.dag')
+  const width = svg.viewBox.baseVal.width
+  const fit = Math.min(1, $('#diagram').clientWidth / width)
+  const scale = zoom === 'fit' ? fit : zoom === 'auto' ? Math.max(0.88, fit) : zoom
+  svg.style.width = width * scale + 'px'
+  svg.style.height = svg.viewBox.baseVal.height * scale + 'px'
+}
+
+const sweepChoices = { batch:'Batch size', prompt:'Prompt / context', output:'Output tokens',
+  w_bits:'Weight bits', tp:'Tensor parallelism', hardware:'Hardware' }
+const score = {
+  latency:['Latency',time], throughput:['Throughput',n=>number(n,'tok/s')],
+  memory:['Peak memory',bytes], ttft:['First token',time], tpot:['Per token',time]
+}
+
+function compare() {
+  const choices = Object.entries(sweepChoices).filter(([key]) => key !== 'output' || config.stage === 'chat')
+  if (config.stage !== 'chat' && sweepKey === 'output') {
+    sweepKey = 'batch'
+    sweepValues = '1, 2, 4, 8'
+  }
+  view.innerHTML = `<div class="spread title"><h1>Compare runs</h1>${tools()}</div>
+    <section class="panel chart">
+      <h2>Parameter sweep</h2>
+      <p>Vary one setting while keeping the rest of your configuration fixed.</p>
+      <form id="sweep" class="row">
+        ${chooser('axis','Vary',choices.map(([id,name])=>({id,name})),sweepKey)}
+        ${sweepKey === 'hardware' ?
+          `<label>Devices<select name="devices" multiple required>${catalog.hardware.map((d,i) =>
+            `<option value="${html(d.id)}" ${i < 3 ? 'selected' : ''}>${html(d.name)}</option>`).join('')}</select></label>` :
+          `<label>Values separated by commas<input name="values" value="${html(sweepValues)}" required></label>`}
+        <button class="primary">Run sweep →</button>
+      </form>
+    </section>
+    <section class="panel chart"><div class="spread"><h2>Saved runs · ${pinned.length}/8</h2>
+      <button data-action="save">+ Save current run</button></div>
+      <p>Save a result, change your settings, then run another analysis. Saved runs last until you reload.</p>
+      <div class="actions"><button data-action="saved" ${!pinned.length ? 'disabled' : ''}>Compare saved runs</button>
+      <button data-action="clear">Clear saved</button></div></section>
+    <div id="comparisons"></div>`
+  if (comparisons.length) showComparison()
+}
+
+function showComparison(metric = 'latency') {
+  const rows = comparisons
+  const format = score[metric][1]
+  const max = Math.max(...rows.map(row=>row.summary[metric])) || 1
+  $('#comparisons').innerHTML = `<section class="panel chart">
+    <div class="spread"><h2>Results</h2>${chooser('metric','Chart metric',Object.entries(score).map(([id,[name]])=>({id,name})),metric)}</div>
+    <div class="bars">${rows.map((row,i) => `<button data-run="${i}">
+      <span>${html(row.name)}</span><span class="track"><span style="width:${row.summary[metric] / max * 100}%"></span></span>
+      <b>${format(row.summary[metric])}</b></button>`).join('')}</div>
+    <p>Choose a run to inspect its graph.</p>
+    <div class="scroll"><table><thead><tr><th>Run</th>${Object.values(score).map(([label])=>`<th>${label}</th>`).join('')}</tr></thead>
+      <tbody>${rows.map((row,i) => `<tr><td><button data-run="${i}">${html(row.name)}</button></td>
+      ${Object.entries(score).map(([key,[,fmt]])=>`<td>${fmt(row.summary[key])}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
+      ${warn(rows.flatMap(r => r.warnings.map(w => r.name + ': ' + w)))}</section>`
+}
+
+async function sweep(form) {
+  const data = new FormData(form)
+  const hw = sweepKey === 'hardware'
+  sweepValues = data.get('values') ?? sweepValues
+  const values = hw ? data.getAll('devices') : sweepValues.split(',').map(v => Number(v.trim()))
+  const output = $('#comparisons')
+  request?.abort()
+  comparisons = []
+  if (!values.length || values.length > 16 || (!hw && values.some(n=>!Number.isInteger(n) || n < 1))) {
+    output.innerHTML = warn(['Choose up to 16 devices or enter up to 16 positive integers.'])
+    return
+  }
+  const signal = begin()
+  const rows = []
+  const baseline = {...config}
+  for (const value of values) {
+    const inputs = {...baseline, [sweepKey]:value}
+    const name = hw ? device(inputs).name : sweepChoices[sweepKey] + ' · ' + value
+    output.textContent = `Running ${rows.length + 1} of ${values.length}…`
+    try {
+      const {summary, warnings} = await api('analyze', inputs, signal)
+      if (signal.aborted) return
+      rows.push({name, config:inputs, summary, warnings})
+    } catch (error) {
+      if (!signal.aborted) output.innerHTML = warn([name + ': ' + error.message])
+      return
+    }
+  }
+  comparisons = rows
+  showComparison()
+}
+
+function library() {
+  const hw = page === 'hardware'
+  const title = hw ? 'Hardware' : 'Models'
+  const items = hw ? catalog.hardware : catalog.models
+  const columns = hw ? ['Device','Memory','Bandwidth','FP16','FP8','INT8','Link'] :
+    ['Model','Family','Parameters','Active','Hidden','Layers','Input']
+  view.innerHTML = `<div class="spread title"><h1>${title} <small>${items.length}</small></h1>
+    ${hw ? '<button class="primary" data-action="custom">+ Custom device</button>' : ''}</div>
+    <section class="panel"><div class="head"><input type="search" id="filter" placeholder="Find ${title.toLowerCase()}…" aria-label="Filter ${title}"></div>
+    <div class="scroll"><table class="library">
+      <thead><tr>${columns.map(x => `<th>${x}</th>`).join('')}<th></th></tr></thead>
+      <tbody>${items.map((item,i) => {
+        const fields = hw ? [item.memory_gb + ' GB', item.bandwidth_gbps + ' GB/s',
+          item.fp16_tflops, item.fp8_tflops || '—', item.int8_tops || '—', item.link_gbps ? item.link_gbps + ' GB/s' : '—'] :
+          [item.family,params(item.params),params(item.active_params),item.hidden,item.layers,item.vision ? 'Text + image' : 'Text']
+        return `<tr><td><b>${html(item.name)}</b>${item.aa ? ' <span class="badge" title="Artificial Analysis">AA</span>' : ''}
+          <small>${html(item.id)}${item.source?.startsWith('https://') ? ` · <a href="${html(item.source)}" target="_blank" rel="noopener">Source ↗</a>` : ''}</small>
+          ${!hw ? `<small>${html(item.kinds.join(' · '))}</small>` : ''}</td>
+        ${fields.map(value=>`<td>${html(value)}</td>`).join('')}
+        <td><button data-pick="${i}">Analyze →</button></td></tr>`
+      }).join('')}</tbody>
+    </table></div>
+    <p class="caption">${hw ? 'Arithmetic peaks in TFLOP/s (FP16, FP8) or TOP/s (INT8). Bandwidth uses decimal GB/s.' :
+      'Parameter counts describe the configured architecture. Active counts depend on expert routing.'}</p></section>`
+}
+
+function custom() {
+  const d = device(config)
+  const fields = {memory_gb:'Memory (GB)',bandwidth_gbps:'Bandwidth (GB/s)', fp16_tflops:'FP16 (TFLOP/s)',
+    fp8_tflops:'FP8 (TFLOP/s)', int8_tops:'INT8 (TOP/s)', link_gbps:'Link (GB/s)'}
+  dialog('Custom device', `<form id="custom">
+    <label>Device name<input name="name" required pattern=".*\\S.*" maxlength="60" value="${typeof config.hardware === 'object' ? html(d.name) : 'Custom GPU'}"></label>
+    <div class="specs">${Object.entries(fields).map(([k,name])=>field(k,name,d[k] || 0,['fp8_tflops','int8_tops','link_gbps'].includes(k) ? 0 : 1e-6,1e9,'any')).join('')}</div>
+    <small>Use zero for unavailable FP8, INT8 or link rates. Set the effective link bandwidth in Parallelism to include transfer time.</small>
+    <button class="primary run">Analyze device →</button></form>`)
+}
+
+function docs() {
+  view.innerHTML = `<article class="panel docs"><div class="kicker">Methodology</div>
+    <h1>Reading an estimate</h1>
+    <p>LLM Viewer estimates inference costs from tensor shapes and hardware limits. It does not run model weights or measure a serving engine.</p>
+    <h2>Pick a workload</h2>
+    <p><b>Prefill</b> processes the prompt. <b>Decode</b> estimates one step at the given context length. <b>Chat</b> combines prefill and generation. The first output token comes from prefill. Chat estimates later steps at the midpoint of the context range. In Chat, tensor shapes describe prefill, while operator totals cover the full request.</p>
+    <h2>Inspect one block</h2>
+    <p>Select a layer group and an operator. The graph shows dependencies and the selected operator’s tensor shapes. Bars compare operator times within one block. The timeline groups identical blocks and multiplies their operator times by the repeat count. Its segments show work before overlap, not a measured execution trace.</p>
+    <h2>Read the roofline</h2>
+    <p>Arithmetic intensity is work divided by bytes transferred. The rising line shows the bandwidth ceiling. The flat line shows peak compute. Their intersection is the point where extra bandwidth stops improving ideal throughput. Click a point to inspect the corresponding operator.</p>
+    <h2>Check memory</h2>
+    <p>Memory capacity limits what fits on a device. Traffic measures bytes moved, including repeated reads. They are different quantities. All units use powers of 1,000. Compare estimates against your runtime before provisioning hardware.</p>
+    <h2>Split work across devices</h2>
+    <p>Tensor parallelism (TP) splits tensors. Expert parallelism (EP) distributes experts. Pipeline parallelism (PP) partitions layers. Data parallelism (DP) replicates the model. A zero link rate omits transfer time. Set startup latency per collective in microseconds. An overlap of 1 hides as much communication as the compute path allows. Use measured compute and memory efficiency ratios where available.</p>
+    <h2>Choose precision</h2>
+    <p>Weight, activation and cache settings control storage and traffic. When weights and activations are both at most 8 bits, the compute ceiling uses the FP8 rate if available, then INT8. Otherwise the estimate uses the FP16 rate.</p>
+    <h2>Compare and share</h2>
+    <p>Use Compare to sweep one variable or save different configurations side by side. Share copies the current configuration, including any custom device, into a link. Export downloads results for offline analysis.</p>
+    <a href="https://arxiv.org/abs/2402.16363" target="_blank" rel="noopener">Read the LLM Viewer paper ↗</a></article>`
+}
+
+function dialog(title, content) {
+  modal.innerHTML = `<div class="spread"><h2 id="modal-title">${title}</h2><button data-action="close" aria-label="Close">×</button></div>${content}`
+  modal.showModal()
+}
+
+function download(type) {
+  const rows = page === 'compare' && comparisons.length ? comparisons : [{config, ...report}]
+  let text = JSON.stringify(rows, null, 2)
+  if (type === 'csv') {
+    const records = rows.map(row => ({
+      ...row.config, hardware:device(row.config).name, ...row.summary, warnings:row.warnings.join('; ')
+    }))
+    const quote = value => {
+      const str = String(value ?? '')
+      return '"' + (/^[=+\-@\s]/.test(str) ? "'" : '') + str.replaceAll('"','""') + '"'
+    }
+    const keys = Object.keys(records[0])
+    text = [keys, ...records.map(r => keys.map(k => r[k]))].map(row=>row.map(quote).join(',')).join('\r\n')
+  }
+  const a = document.createElement('a')
+  a.href = URL.createObjectURL(new Blob([text], {type:type === 'json' ? 'application/json' : 'text/csv'}))
+  a.download = 'llm-viewer-' + page + '.' + type
+  a.click()
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000)
+  modal.close()
+}
+
+function begin() {
+  request?.abort()
+  request = new AbortController()
+  return request.signal
+}
+
+async function analyze() {
+  const signal = begin()
+  report = null
+  comparisons = []
+  view.innerHTML = '<p class="loading">Estimating inference costs…</p>'
+  try {
+    const result = await api('analyze', config, signal)
+    if (signal.aborted) return
+    report = result
+    if (page === 'analysis') analysis()
+    else compare()
+  } catch (error) {
+    if (!signal.aborted) view.innerHTML = warn([error.message]) + '<button data-action="retry">Retry</button>'
+  }
+}
+
+function initial() {
+  return {...defaults,
+    model: catalog.models.find(m => m.id.includes('Qwen4-35B-A3B'))?.id ?? catalog.models[0].id,
+    hardware:byId(catalog.hardware,'nvidia_H100_SXM')?.id ?? catalog.hardware[0].id}
+}
+
+function navigate() {
+  request?.abort()
+  const [path, fragment] = location.hash.slice(1).split('?')
+  page = ['compare','hardware','models','docs'].includes(path) ? path : 'analysis'
+  if (fragment) {
+    try {
+      const shared = JSON.parse(decodeURIComponent(fragment))
+      const next = initial()
+      for (const key of Object.keys(next)) {
+        if (typeof next[key] === typeof shared[key]) next[key] = shared[key]
+      }
+      if (shared.hardware?.id === 'custom' && typeof shared.hardware.name === 'string') next.hardware = shared.hardware
+      if (!model(next) || !device(next) || !['chat','prefill','decode'].includes(next.stage)) throw new Error()
+      config = next
+    } catch { notice('This link is invalid. Showing your current settings.') }
+    history.replaceState(null,'','#analysis')
+    page = 'analysis'
+  }
+  for (const link of document.querySelectorAll('nav a')) {
+    if (link.hash === '#' + page) link.setAttribute('aria-current','page')
+    else link.removeAttribute('aria-current')
+  }
+  controls.hidden = !['analysis','compare'].includes(page)
+  if (!controls.hidden) {
+    configuration()
+    analyze()
+  } else if (page === 'docs') docs()
+  else library()
+  window.scrollTo(0,0)
+}
+
+function openAnalysis() {
+  if (location.hash === '#analysis') navigate()
+  else location.hash = 'analysis'
+}
+
+async function action(name) {
+  switch (name) {
+    case 'close': modal.close(); break
+    case 'retry': analyze(); break
+    case 'reset': config = initial(); configuration(); analyze(); break
+    case 'custom': custom(); break
+    case 'save':
+      request?.abort()
+      if (pinned.length >= 8) return notice('Clear saved runs to start a new set.')
+      pinned.push({name:`${pinned.length + 1}. ${model(config).name} · ${device(config).name}`,
+        config:{...config},summary:report.summary,warnings:report.warnings})
+      compare()
+      break
+    case 'clear': request?.abort(); pinned = []; comparisons = []; compare(); break
+    case 'saved': request?.abort(); comparisons = [...pinned]; showComparison(); break
+    case 'fit': zoom = zoom === 'fit' ? 1 : 'fit'; applyZoom(); break
+    case 'in':
+    case 'out':
+      zoom = Math.min(1.8, Math.max(0.35, $('.dag').clientWidth / $('.dag').viewBox.baseVal.width + (name==='in' ? .15 : -.15)))
+      applyZoom()
+      break
+    case 'share': {
+      const url = location.href.split('#')[0] + '#analysis?' + encodeURIComponent(JSON.stringify(config))
+      try { await navigator.clipboard.writeText(url); notice('Configuration link copied') }
+      catch { dialog('Copy this configuration link', `<input aria-label="Share URL" value="${html(url)}" readonly>`); modal.querySelector('input').select() }
+      break
+    }
+    case 'export':
+      dialog('Export results', '<p>CSV lists settings and totals by device name. JSON includes custom device specs and, for a single analysis, operator details.</p><div class="actions"><button data-file="csv">Summary CSV</button><button class="primary" data-file="json">Download JSON</button></div>')
+  }
+}
+
+document.addEventListener('click', e => {
+  const target = e.target.closest('button,[data-op]')
+  if (!target) return
+  const d = target.dataset
+  if (target.id === 'theme') theme(document.documentElement.dataset.theme !== 'dark')
+  else if (d.action) action(d.action)
+  else if (d.file) download(d.file)
+  else if (d.op) selectOp(+d.op, !target.closest('#diagram'))
+  else if (d.layer) { chooseLayer(+d.layer); $('#graph').scrollIntoView() }
+  else if (d.run) { config = {...comparisons[d.run].config}; openAnalysis() }
+  else if (d.pick) {
+    if (page === 'hardware') config.hardware = catalog.hardware[d.pick].id
+    else { config.model = catalog.models[d.pick].id; config.image_size = 0 }
+    openAnalysis()
+  }
+})
+
+document.addEventListener('keydown', e => {
+  if (e.target.matches('svg [data-op]') && ['Enter',' '].includes(e.key)) {
+    e.preventDefault()
+    const selector = e.target.closest('svg').classList.contains('dag') ? '.node' : '.point'
+    const i = e.target.dataset.op
+    selectOp(+i)
+    $(`${selector}[data-op="${i}"]`)?.focus()
+  }
+})
+
+document.addEventListener('submit', e => {
+  e.preventDefault()
+  if (e.target.id === 'custom') {
+    const hw = {id:'custom'}
+    for (const [key,v] of new FormData(e.target)) hw[key] = key === 'name' ? v.trim() : Number(v)
+    if (!hw.name) return
+    config.hardware = hw
+    modal.close()
+    openAnalysis()
+  } else if (e.target.id === 'settings' && readSettings()) {
+    $('#drawer').open = desktop.matches
+    configuration()
+    analyze()
+  } else if (e.target.id === 'sweep') sweep(e.target)
+})
+
+document.addEventListener('change', e => {
+  const el = e.target
+  if (el.id === 'layer') chooseLayer(+el.value)
+  if (el.name === 'metric') showComparison(el.value)
+  if (el.name === 'axis') {
+    request?.abort()
+    comparisons = []
+    sweepKey = el.value
+    sweepValues = { prompt:'128, 512, 2048, 8192', output:'16, 64, 128, 256',
+      w_bits:'4, 8, 16', tp:'1, 2, 4, 8' }[sweepKey] || '1, 2, 4, 8, 16, 32'
+    compare()
+  }
+  if (el.form?.id === 'settings' && readSettings()) {
+    if (['stage','model','hardware'].includes(el.name)) configuration()
+    analyze()
+  }
+})
+
+document.addEventListener('input', e => {
+  if (e.target.id !== 'filter') return
+  for (const row of document.querySelectorAll('.library tbody tr')) {
+    row.hidden = !row.textContent.toLowerCase().includes(e.target.value.trim().toLowerCase())
+  }
+})
+window.addEventListener('resize', () => { if ($('.dag')) applyZoom() })
+
+let dark = matchMedia('(prefers-color-scheme: dark)').matches
+try { dark = localStorage.getItem('theme') ? localStorage.getItem('theme') === 'dark' : dark } catch {}
+theme(dark)
+view.innerHTML = '<p class="loading">Loading models and hardware…</p>'
+try {
+  catalog = await api('catalog')
+  config = initial()
+  window.addEventListener('hashchange', navigate)
+  navigate()
+} catch (error) {
+  view.innerHTML = warn([error.message]) + '<a href="">Reload viewer</a>'
+}
