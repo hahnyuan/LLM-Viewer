@@ -4,14 +4,14 @@
 
 ## Why Block 4 spends 20.5 ms on routed experts
 
-Run the [RTX 5090 example](../README.md#cli) with 4-bit weights, 70% compute and 82% memory bandwidth. The effective rates are 293.44 TFLOP/s and 1,469.44 GB/s. In **Block 4 → Routed experts**, prefill processes 16,384 tokens together. Each decode step processes just one. That difference changes which hardware limit matters.
+Run the [RTX 5090 example](../README.md#cli) with 4-bit weights, 70% compute and 82% memory bandwidth. The effective rates are 293.30 TFLOP/s and 1,469.44 GB/s. In **Block 4 → Routed experts**, prefill processes 16,384 tokens together. Each decode step processes just one. That difference changes which hardware limit matters.
 
 | Phase | Work ÷ compute rate | Traffic ÷ bandwidth | Time per call | Calls |
 | --- | ---: | ---: | ---: | ---: |
-| Prefill | 2.810 ms | 1.187 ms | **2.810 ms** | 1 |
+| Prefill | 2.812 ms | 1.187 ms | **2.812 ms** | 1 |
 | Decode | 0.172 µs | 8.619 µs | **8.619 µs** | 2,047 |
 
-The Roofline model takes the longer time **in each phase**. Prefill hits the compute limit; decode hits the bandwidth limit. Adding the two contributions gives `2.810 ms + 2,047 × 8.619 µs ≈ 20.5 ms`. Taking the maximum only once, after adding up all the work and traffic, would miss the change in bottleneck.
+The Roofline model takes the longer time **in each phase**. Prefill hits the compute limit; decode hits the bandwidth limit. Adding the two contributions gives `2.812 ms + 2,047 × 8.619 µs ≈ 20.5 ms`. Taking the maximum only once, after adding up all the work and traffic, would miss the change in bottleneck.
 
 ![Routed experts on the Roofline chart and a breakdown of the 18.5 GB memory estimate](../figs/qwen4-roofline.png)
 
@@ -27,11 +27,11 @@ The graph shows each block in execution order. The CLI groups identical blocks t
 | `decode` | Generate one token at the specified context length | Batch |
 | `chat` | Prefill, then generate the remaining tokens | Batch × output tokens |
 
-For the whole model, prefill produces the first output token in an estimated 320.1 ms. The viewer estimates the remaining 2,047 steps at a context length of 17,408 tokens and checks the final cache at 18,431. Total latency is about `320.1 ms + 2,047 × 1.0969 ms ≈ 2.57 s`. The API returns seconds and bytes; the viewer uses decimal units.
+For the whole model, prefill produces the first output token in an estimated 320.2 ms. The viewer estimates the remaining 2,047 steps at a context length of 17,408 tokens and checks the final cache at 18,431. Total latency is about `320.2 ms + 2,047 × 1.0969 ms ≈ 2.57 s`. The API returns seconds and bytes; the viewer uses decimal units.
 
 ## Settings and limits
 
-| Setting | Interpretation in 0.5 |
+| Setting | Interpretation in 0.6 |
 | --- | --- |
 | `w_bits`, `a_bits`, `kv_bits` | Choose 16, 8, 6, 5, 4, 3, 2, 1.58 or 1 bit independently for weights, activations and cached state. For example, `W4A8KV8` means 4-bit weights, 8-bit activations and an 8-bit cache. The 1.58 setting estimates average packed bits per value. |
 | Weight metadata | Below 16 bits, the estimate includes 2 bytes of scale metadata per 128 weights. |
@@ -44,7 +44,7 @@ For the whole model, prefill produces the first output token in an estimated 320
 
 ## Multiple devices
 
-`tp` splits tensors, `ep` distributes experts, `pp` partitions the pipeline and `dp` replicates it. The report sums one rank’s work and traffic from each pipeline stage. The estimator divides weights and cache evenly across pipeline stages. Data parallelism scales aggregate throughput and device count, not the latency of a single request.
+The device count is `TP × PP × DP`. Expert parallelism reuses these ranks. The memory breakdown comes from the stage with the largest footprint. See [parallel layouts](parallelism.md) for a worked eight-device example and [hardware profiles](hardware.md) for the per-device conventions.
 
 Set `--link-gbps 100` for an effective one-way rate of 100 **GB/s** per rank. A zero rate skips transfer time even if the device lists a link speed. `--link-us` adds a startup delay in microseconds for each collective or pipeline hop. `--overlap` hides a fraction of the shorter of communication time and operator time.
 

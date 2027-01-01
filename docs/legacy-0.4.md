@@ -2,7 +2,7 @@
 
 # Running the 0.4 scripts
 
-The [six original notebooks](https://github.com/hahnyuan/LLM-Viewer/tree/v0.5.5/examples) are archived with their source tree. Use the v0.5.5 tag to inspect them. They rely on older model adapters and local paths; check the proxy settings and output directory before running them. For new experiments, start with [the 0.5 CLI example](../README.md#cli). Record the Git commit with your results: the two engines use different formulas.
+The [six original notebooks](https://github.com/hahnyuan/LLM-Viewer/tree/v0.5.5/examples) are archived with their source tree. Use the v0.5.5 tag to inspect them. They rely on older model adapters and local paths; check the proxy settings and output directory before running them. For new experiments, start with [the current CLI example](../README.md#cli). Record the Git commit with your results: the two engines use different formulas.
 
 ## Installation
 
@@ -28,7 +28,7 @@ For a local Hugging Face directory, `model_type` selects the adapter. Use `--con
 
 ## Differences that affect results
 
-| Setting | 0.4 scripts | 0.5 CLI |
+| Setting | 0.4 scripts | Current CLI |
 | --- | --- | --- |
 | Batch and lengths | `--batchsize`, `--promptlen`, `--seqlen` | `--batch`, `--prompt`, `--output` |
 | Attention | `--use_flashattention` opts in | `--no-flash` opts out |

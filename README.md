@@ -52,9 +52,9 @@ for batch, run in zip(batches, runs):
 
 | Batch size | 1 | 4 | 8 |
 | :--- | ---: | ---: | ---: |
-| First token (ms) | 320 | 1,280 | 2,560 |
+| First token (ms) | 320 | 1,280 | 2,561 |
 | Total time (s) | 2.57 | 6.23 | 10.85 |
-| Output tok/s | 798 | 1,314 | 1,511 |
+| Output tok/s | 798 | 1,314 | 1,510 |
 | Peak memory (GB) | 18.49 | 20.47 | 23.11 |
 
 The browser assumes 70% of peak compute and 82% of peak memory bandwidth. The examples above use the same assumptions. For the theoretical Roofline limit, set both to 100% in the viewer or omit both efficiency arguments in Python.
@@ -65,6 +65,8 @@ The browser assumes 70% of peak compute and 82% of peak memory bandwidth. The ex
 | --- | --- |
 | Find a preset ID | [Models](https://llm-viewer.com/#models) · [Hardware](https://llm-viewer.com/#hardware) |
 | Look up a setting or metric | [Search Docs](https://llm-viewer.com/#docs) · [Full reference](docs/reference.md) |
+| Check a device specification | [Hardware sources and variants](docs/hardware.md) |
+| Plan a multi-device run | [Parallelism and rank counts](docs/parallelism.md) |
 | Read a trace or check assumptions | [How estimates work](docs/estimates.md) |
 | Run the web app or call the HTTP API | [Local setup](frontend/README.md) |
 | Revisit a paper notebook or a 0.4 script | [Legacy guide](docs/legacy-0.4.md) · [Archived notebooks](https://github.com/hahnyuan/LLM-Viewer/tree/v0.5.5/examples) |
