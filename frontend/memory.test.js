@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { memoryAdvice } from './src/charts.js'
+import { memoryAdvice, precisionCode } from './src/charts.js'
 
 const settings = {batch:1, w_bits:8, kv_bits:16, flash:true}
 const summary = {
@@ -22,4 +22,15 @@ test('Avoid suggesting weight changes that would still exceed capacity', () => {
   assert.equal(memoryAdvice({...summary, capacity:16e9}, settings).change, undefined)
   const report = {...summary, weights:12e9, cache:22e9}
   assert.deepEqual(memoryAdvice(report, {...settings, w_bits:4}).change, {kv_bits:8})
+})
+
+
+test('Show the actual three widths in weight, activation and cache order', () => {
+  assert.equal(precisionCode({w_bits:4, a_bits:8, kv_bits:8}), 'W4A8KV8')
+  assert.equal(precisionCode({w_bits:3, a_bits:12, kv_bits:5}), 'W3A12KV5')
+})
+
+test('Suggest a 4-bit cache when it fits exactly', () => {
+  const report = {...summary, memory:6e9, capacity:5e9, weights:1e9, cache:5e9, activations:0, metadata:0}
+  assert.deepEqual(memoryAdvice(report, {...settings, w_bits:4, kv_bits:5}).change, {kv_bits:4})
 })

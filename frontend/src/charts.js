@@ -249,7 +249,11 @@ export function roofline(ops, selected, peak, bandwidth) {
   </svg>`
 }
 
-// Estimate the smallest change that could fit. The server recalculates on click.
+export function precisionCode({w_bits, a_bits, kv_bits}) {
+  return `W${w_bits}A${a_bits}KV${kv_bits}`
+}
+
+// Prefer standard widths for one-click changes. The server recalculates on click.
 export function memoryAdvice(s, c) {
   if (s.memory <= s.capacity) return null
   const excess = s.memory - s.capacity
@@ -268,8 +272,10 @@ export function memoryAdvice(s, c) {
     }
   }
   if (batch) return batch
-  if (s.cache / 2 >= excess && c.kv_bits >= 8) {
-    return {change:{kv_bits:c.kv_bits / 2}, label:`Try ${c.kv_bits / 2}-bit cache`}
+  for (const bits of [16, 8, 4]) {
+    if (bits < c.kv_bits && s.cache * (c.kv_bits - bits) >= excess * c.kv_bits) {
+      return {change:{kv_bits:bits}, label:`Try ${bits}-bit cache`}
+    }
   }
   if (!c.flash && s.activations > excess) {
     return {change:{flash:true}, label:'Try FlashAttention'}

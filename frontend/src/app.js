@@ -1,4 +1,4 @@
-import { html, bytes, time, number, network, networkBlocks, graph, operatorDetails, operators, memory, memoryAdvice, memoryIcon, roofline, timeline } from './charts.js'
+import { html, bytes, time, number, network, networkBlocks, graph, operatorDetails, operators, memory, memoryAdvice, memoryIcon, precisionCode, roofline, timeline } from './charts.js'
 
 const $ = selector => document.querySelector(selector)
 const desktop = matchMedia('(min-width:881px)')
@@ -11,6 +11,14 @@ const defaults = {
   flash: true, tp: 1, ep: 1, pp: 1, dp: 1, link_gbps: 0, link_us: 0, overlap: 0,
   compute_efficiency: 1, bandwidth_efficiency: 1, image_size: 0
 }
+const precisionPresets = new Map([
+  [16,16,16], [8,16,16], [8,8,16], [8,8,8], [6,8,8],
+  [4,16,16], [4,16,8], [4,8,8], [4,8,4], [4,4,4], [3,8,8], [2,8,8]
+].map(([w_bits, a_bits, kv_bits]) => {
+  const widths = {w_bits, a_bits, kv_bits}
+  return [precisionCode(widths), widths]
+}))
+
 const icons = {
   share: 'M8 9l8-4M8 15l8 4M8 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0M22 4a3 3 0 1 1-6 0 3 3 0 0 1 6 0M22 20a3 3 0 1 1-6 0 3 3 0 0 1 6 0',
   download: 'M12 3v13m-5-5 5 5 5-5M4 16v4h16v-4',
@@ -92,7 +100,8 @@ function chooser(key, label, items, current) {
 function configuration() {
   const c = config, hw = device(c)
   const custom = typeof c.hardware === 'object'
-  const bits = [1, 2, 4, 8, 16, 32]
+  const bits = catalog.bit_widths
+  const code = precisionCode(c)
   const advanced = $('#advanced')?.open ?? false
   const open = $('#drawer')?.open ?? desktop.matches
   controls.innerHTML = `<details id="drawer" ${open ? 'open' : ''}>
@@ -115,6 +124,10 @@ function configuration() {
         </div>
       </fieldset>
       <fieldset><legend>Precision · bits</legend>
+        <select name="precision" aria-label="Precision preset">
+          ${precisionPresets.has(code) ? '' : `<option disabled selected>Custom · ${html(code)}</option>`}
+          ${options([...precisionPresets.keys()], code)}
+        </select>
         <div class="row">
           ${chooser('w_bits','Weights',bits,c.w_bits)}
           ${chooser('a_bits','Activations',bits,c.a_bits)}
@@ -182,7 +195,9 @@ function analysis() {
   const stage = {chat:'Generation', prefill:'Prefill', decode:'Decode'}[c.stage]
   view.innerHTML = `<div class="spread title">
     <div><div class="kicker">${html(device(c).name)} · ${stage} · Estimated</div>
-    <h1>${html(model(c).name)}</h1></div>${tools()}</div>
+    <h1 class="model-heading">${html(model(c).name)}
+      <span class="precision-tag">(${precisionCode(c)} ${Math.min(c.w_bits, c.a_bits, c.kv_bits) < 16 ? 'Quantization' : 'Precision'})</span>
+    </h1></div>${tools()}</div>
     ${memoryAlert(s, advice)}
     ${warn(warnings.filter(w => !advice || !w.startsWith('Estimated memory exceeds device capacity.')))}
     <div class="metrics">
@@ -293,7 +308,7 @@ function applyZoom() {
 }
 
 const sweepChoices = { batch:'Batch size', prompt:'Prompt / context', output:'Output tokens',
-  w_bits:'Weight bits', tp:'Tensor parallelism', hardware:'Hardware' }
+  w_bits:'Weight bits', a_bits:'Activation bits', kv_bits:'KV / state bits', tp:'Tensor parallelism', hardware:'Hardware' }
 const score = {
   latency:['Latency',time], throughput:['Throughput',n=>number(n,'tok/s')],
   memory:['Peak memory',bytes], ttft:['First token',time], tpot:['Per token',time]
@@ -464,7 +479,7 @@ function docs() {
     <h2>Split work across devices</h2>
     <p>Tensor parallelism (TP) splits tensors. Expert parallelism (EP) distributes experts. Pipeline parallelism (PP) partitions layers. Data parallelism (DP) replicates the model. A zero link rate omits transfer time. Set startup latency per collective in microseconds. An overlap of 1 hides as much communication as the compute path allows. Use measured compute and memory efficiency ratios where available.</p>
     <h2>Choose precision</h2>
-    <p>Weight, activation and cache settings control storage and traffic. When weights and activations are both at most 8 bits, the compute ceiling uses the FP8 rate if available, then INT8. Otherwise the estimate uses the FP16 rate.</p>
+    <p>W4A8KV8 means 4-bit weights, 8-bit activations and an 8-bit cache. Each field accepts 1–16 bits or 32 bits. These widths model packed data, not the availability of a specific kernel. When weights and activations are both at most 8 bits, the compute ceiling uses the FP8 rate if available, then INT8. Otherwise the estimate uses the FP16 rate.</p>
     <h2>Compare and share</h2>
     <p>Use Compare to sweep one variable or save different configurations side by side. Share copies the current configuration, including any custom device, into a link. Export downloads results for offline analysis.</p>
     <a href="https://arxiv.org/abs/2402.16363" target="_blank" rel="noopener">Read the LLM Viewer paper ↗</a></article>`
@@ -582,7 +597,7 @@ async function action(name) {
     case 'save':
       request?.abort()
       if (pinned.length >= 8) return notice('Clear saved runs to start a new set.')
-      pinned.push({name:`${pinned.length + 1}. ${model(config).name} · ${device(config).name}`,
+      pinned.push({name:`${pinned.length + 1}. ${model(config).name} · ${device(config).name} · ${precisionCode(config)}`,
         config:{...config},summary:report.summary,warnings:report.warnings})
       compare()
       break
@@ -675,11 +690,15 @@ document.addEventListener('change', e => {
     comparisons = []
     sweepKey = el.value
     sweepValues = { prompt:'128, 512, 2048, 8192', output:'16, 64, 128, 256',
-      w_bits:'4, 8, 16', tp:'1, 2, 4, 8' }[sweepKey] || '1, 2, 4, 8, 16, 32'
+      w_bits:'3, 4, 6, 8, 16', a_bits:'4, 6, 8, 16', kv_bits:'2, 4, 6, 8, 16', tp:'1, 2, 4, 8' }[sweepKey] || '1, 2, 4, 8, 16, 32'
     compare()
   }
   if (el.form?.id === 'settings' && readSettings()) {
-    if (['stage','model','hardware'].includes(el.name)) configuration()
+    if (el.name === 'precision') Object.assign(config, precisionPresets.get(el.value))
+    if (['stage','model','hardware','precision','w_bits','a_bits','kv_bits'].includes(el.name)) {
+      configuration()
+      if (el.tagName === 'SELECT') $('#settings').elements.namedItem(el.name)?.focus({preventScroll:true})
+    }
     analyze()
   }
 })

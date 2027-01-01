@@ -145,6 +145,13 @@ details[open] > summary::after { content: '−' }
 .kicker, dt, th { letter-spacing:.055em; font-size: 11px; font-weight:610; text-transform:uppercase }
 .kicker { color: var(--accent); margin-bottom: 5px }
 .title { margin: 1px 0 3px; gap: 12px; flex-wrap: wrap }
+.model-heading { display:flex; align-items:center; flex-wrap:wrap; gap:5px 12px }
+.precision-tag {
+  display:inline-block; padding:4px 9px; border-radius:6px;
+  font:550 13px/1.4 var(--mono); letter-spacing:0; white-space:nowrap;
+  color:var(--accent); background:var(--tint)
+}
+select[name=precision] { margin-bottom:10px; font-family:var(--mono) }
 .title small { display: inline-block; vertical-align: middle }
 .panel, .metrics { min-width: 0; background:var(--panel); border: 1px solid var(--line); border-radius: 14px; box-shadow:var(--shadow); overflow:hidden }
 .metrics { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); padding: 18px 0 }
