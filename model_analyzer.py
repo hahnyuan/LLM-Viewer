@@ -3,7 +3,6 @@ import importlib
 import importlib.util
 from hardwares.hardware_params import hardware_params
 from roofline_model import roofline_analyze
-from transformers import AutoConfig
 from pathlib import Path
 from utils import str_number, str_number_time
 import math
@@ -55,7 +54,25 @@ class ModelAnalyzer:
             raise ValueError("Compute and bandwidth efficiencies must be in (0, 1]")
         self.compute_efficiency = compute_efficiency
         self.bandwidth_efficiency = bandwidth_efficiency
-        if source == "huggingface":
+        if source == "huggingface" and os.getenv("LLM_VIEWER_OFFLINE") == "1":
+            # Compatibility endpoint: translate our offline presets to the 0.4 adapters.
+            from catalog import MODELS
+            from types import SimpleNamespace
+            model = MODELS[model_id]
+            block = model["layers"][0]
+            model_type = {"GPT-J": "gptj", "ChatGLM": "chatglm", "OPT": "opt"}.get(
+                model["family"], "llama")
+            self.model_params = SimpleNamespace(
+                hidden_size=model["hidden"], n_embd=model["hidden"], vocab_size=model["vocab"],
+                padded_vocab_size=model["vocab"], num_hidden_layers=len(model["layers"]),
+                num_layers=len(model["layers"]), intermediate_size=block["ffn"], ffn_dim=block["ffn"],
+                ffn_hidden_size=block["ffn"], num_attention_heads=block["heads"],
+                num_key_value_heads=block["kv_heads"], multi_query_attention=True,
+                multi_query_group_num=block["kv_heads"],
+                activation_function="relu" if model_type == "opt" else "gelu",
+            )
+        elif source == "huggingface":
+            from transformers import AutoConfig
             # Read standard HF config data, never execute code from a model repo.
             # ChatGLM ships its own Config class: the raw fields suffice here.
             try:
