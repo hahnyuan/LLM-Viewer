@@ -93,6 +93,24 @@ def estimate():
     return respond(_report(json.dumps(body, sort_keys=True, allow_nan=False)))
 
 
+@app.post("/api/sweep")
+@app.post("/sweep")
+def sweep():
+    """Evaluate one comparison table in one round trip."""
+    configs = request.get_json()
+    if not isinstance(configs, list) or not 1 <= len(configs) <= 16:
+        raise ValueError("A comparison requires 1 to 16 configurations")
+    reports = []
+    for index, config in enumerate(configs, 1):
+        if not isinstance(config, dict):
+            raise ValueError(f"Run {index}: expected a JSON object")
+        try:
+            reports.append(_report(json.dumps(config, sort_keys=True, allow_nan=False)))
+        except ValueError as error:
+            raise ValueError(f"Run {index}: {error}") from error
+    return respond("[" + ",".join(reports) + "]")
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--port", default=5050, type=int)

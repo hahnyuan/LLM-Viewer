@@ -33,3 +33,15 @@ def test_offline_presets_and_errors():
         report = client.post(path, json=payload).json
         assert report["summary"]["weights"] > 0
         assert client.post(path, json=payload).json == report
+
+
+def test_sweep_preserves_order_and_reports_invalid_row():
+    client = app.test_client()
+    runs = [dict(model="facebook/opt-125m", batch=b) for b in (4, 1, 4, 2)]
+    expected = [client.post("/api/analyze", json=run).json for run in runs]
+    for path in ("/sweep", "/api/sweep"):
+        assert client.post(path, json=runs).json == expected
+        for bad in ([], runs * 6, {}, [None]):
+            assert client.post(path, json=bad).status_code == 400
+        error = client.post(path, json=[runs[0], {"model": "missing"}])
+        assert error.status_code == 400 and "Run 2:" in error.json["error"]
