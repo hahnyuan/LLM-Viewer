@@ -1,5 +1,11 @@
 # Changelog
 
+## v0.6.0 · 2027-01-02
+
+**Recheck saved MoE estimates with EP greater than 1.** Device count is now TP × PP × DP. EP redistributes routed experts across those ranks. With TP = EP = 8 and PP = DP = 1, the viewer now counts 8 devices instead of 64. Each rank holds one eighth of the routed experts at full width. The [parallelism guide](https://github.com/hahnyuan/LLM-Viewer/blob/v0.6.0/docs/parallelism.md) explains the layout and per-stage memory estimates.
+
+Filter models by total parameters. The [hardware catalog](https://llm-viewer.com/#hardware) keeps 99 selectable profiles in 89 rows. Select a version and open Sources for specifications and calculation notes. The [v0.5.5 archive](https://github.com/hahnyuan/LLM-Viewer/tree/v0.5.5/examples) preserves the paper notebooks.
+
 ## v0.5.5 · 2027-01-02
 
 Search models and hardware by name or vendor in the new selection dialogs. Filter the 99 device profiles by class and keep selections across filters when comparing devices. The catalog adds 20 Apple GPU configurations, 12 Intel GPU configurations and 8 AMD Radeon cards. The Atlas preset has been removed. The [README](https://github.com/hahnyuan/LLM-Viewer/blob/v0.5.5/README.md) now introduces the browser GUI and the offline CLI separately.
