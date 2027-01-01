@@ -1,5 +1,7 @@
 import { html, bytes, time, number, network, networkBlocks, graph, operatorDetails, operators, memory, memoryAdvice, memoryIcon, precisionCode, roofline, timeline } from './charts.js'
 
+import {reportCache} from './reports.js'
+
 const $ = selector => document.querySelector(selector)
 const view = $('#view')
 const controls = $('#controls')
@@ -9,6 +11,7 @@ const defaults = {
   flash: true, tp: 1, ep: 1, pp: 1, dp: 1, link_gbps: 0, link_us: 0, overlap: 0,
   compute_efficiency: 0.70, bandwidth_efficiency: 0.82, image_size: 0
 }
+const startingConfig = {...defaults, model:'Qwen/Qwen4-35B-A3B', hardware:'nvidia_RTX5090'}
 const precisionPresets = new Map([
   [16,16,16], [8,16,16], [8,8,16], [8,8,8], [6,8,8],
   [4,16,16], [4,16,8], [4,8,8], [4,8,4], [4,4,4], [3,8,8], [2,8,8], [1.58,8,8]
@@ -34,6 +37,7 @@ const byId = (list, id) => list.find(item => item.id === id)
 const model = config => byId(catalog.models, config.model)
 const device = config => typeof config.hardware === 'object' ? config.hardware : byId(catalog.hardware, config.hardware)
 let catalog, config, report, request, noticeTimer
+const reports = reportCache(api)
 let blocks = [], overview = true
 let page = 'analysis', layer = 0, selected = 0, zoom = 'auto'
 let comparisons = [], pinned = [], sweepKey = 'batch', sweepValues = '1, 2, 4, 8, 16, 32'
@@ -51,9 +55,9 @@ function theme(dark) {
   try { localStorage.setItem('theme', dark ? 'dark' : 'light') } catch {}
 }
 
-async function api(path, payload, signal) {
+async function api(path, payload) {
   const response = await fetch('/api/' + path, payload ? {
-    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload), signal
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload), signal: AbortSignal.timeout(20000)
   } : {})
   const data = await response.json().catch(() => null)
   if (!response.ok || !data) throw new Error(data?.error || 'The analysis API did not respond. Check the server and retry.')
@@ -338,7 +342,7 @@ function compare() {
       </form>
     </section>
     <section class="panel chart"><div class="spread"><h2>Saved runs · ${pinned.length}/8</h2>
-      <button data-action="save">+ Save current run</button></div>
+      <button data-action="save" ${pinned.length >= 8 ? 'disabled' : ''}>+ Save current run</button></div>
       <p>Save a result, change your settings, then run another analysis. Saved runs last until you reload.</p>
       <div class="actions"><button data-action="saved" ${!pinned.length ? 'disabled' : ''}>Compare saved runs</button>
       <button data-action="clear">Clear saved</button></div></section>
@@ -381,23 +385,19 @@ async function sweep(form) {
     return
   }
   const signal = begin()
-  const rows = []
-  const baseline = {...config}
-  for (const value of values) {
-    const inputs = {...baseline, [sweepKey]:value}
-    const name = hw ? device(inputs).name : sweepChoices[sweepKey] + ' · ' + value
-    output.textContent = `Running ${rows.length + 1} of ${values.length}…`
-    try {
-      const {summary, warnings} = await api('analyze', inputs, signal)
-      if (signal.aborted) return
-      rows.push({name, config:inputs, summary, warnings})
-    } catch (error) {
-      if (!signal.aborted) output.innerHTML = warn([name + ': ' + error.message])
-      return
-    }
+  const inputs = values.map(value => ({...config, [sweepKey]:value}))
+  output.textContent = 'Comparing runs…'
+  try {
+    const results = await reports.many(inputs)
+    if (signal.aborted) return
+    comparisons = results.map(({summary, warnings}, i) => ({
+      config:inputs[i], summary, warnings,
+      name: hw ? device(inputs[i]).name : sweepChoices[sweepKey] + ' · ' + values[i]
+    }))
+    showComparison()
+  } catch (error) {
+    if (!signal.aborted) output.innerHTML = warn([error.message])
   }
-  comparisons = rows
-  showComparison()
 }
 
 function libraryRow(item, hw) {
@@ -529,30 +529,47 @@ function begin() {
   return request.signal
 }
 
+function busy(waiting) {
+  view.inert = waiting
+  view.setAttribute('aria-busy', String(waiting))
+  const run = $('#settings .run')
+  if (run) run.textContent = waiting ? 'Updating…' : 'Run analysis →'
+}
+
 async function analyze() {
   const signal = begin()
-  report = null
+  const hit = reports.peek(config)
+  if (hit && hit === report && page === 'analysis' && $('#graph')) {
+    busy(false)
+    return
+  }
   comparisons = []
-  view.innerHTML = '<p class="loading">Estimating inference costs…</p>'
+  if (!hit) {
+    if (!report || !$('#graph, #sweep')) view.innerHTML = '<p class="loading">Estimating inference costs…</p>'
+    busy(true)
+  }
   try {
-    const result = await api('analyze', config, signal)
+    const result = await reports.one(config)
     if (signal.aborted) return
     report = result
     if (page === 'analysis') analysis()
     else compare()
   } catch (error) {
-    if (!signal.aborted) view.innerHTML = warn([error.message]) + '<button data-action="retry">Retry</button>'
+    if (signal.aborted) return
+    report = null
+    view.innerHTML = warn([error.message]) + '<button data-action="retry">Retry</button>'
+  } finally {
+    if (!signal.aborted) busy(false)
   }
 }
 
 function initial() {
-  return {...defaults,
-    model: catalog.models.find(m => m.id.includes('Qwen4-35B-A3B'))?.id ?? catalog.models[0].id,
-    hardware:byId(catalog.hardware,'nvidia_RTX5090')?.id ?? catalog.hardware[0].id}
+  return {...startingConfig}
 }
 
 function navigate() {
   request?.abort()
+  busy(false)
   const [path, fragment] = location.hash.slice(1).split('?')
   page = ['compare','hardware','models','docs'].includes(path) ? path : 'analysis'
   if (fragment) {
@@ -609,8 +626,8 @@ async function action(name) {
     case 'reset': config = initial(); configuration(); analyze(); break
     case 'custom': custom(); break
     case 'save':
-      request?.abort()
       if (pinned.length >= 8) return notice('Clear saved runs to start a new set.')
+      request?.abort()
       pinned.push({name:`${pinned.length + 1}. ${model(config).name} · ${device(config).name} · ${precisionCode(config)}`,
         config:{...config},summary:report.summary,warnings:report.warnings})
       compare()
@@ -727,6 +744,10 @@ try { dark = localStorage.getItem('theme') ? localStorage.getItem('theme') === '
 theme(dark)
 view.innerHTML = '<p class="loading">Loading models and hardware…</p>'
 try {
+  // The first report and catalog can travel in parallel on a fresh visit.
+  if (['', '#analysis', '#compare'].includes(location.hash)) {
+    reports.one(startingConfig).catch(() => {})
+  }
   catalog = await api('catalog')
   config = initial()
   window.addEventListener('hashchange', navigate)
