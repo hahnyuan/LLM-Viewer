@@ -439,7 +439,7 @@ dialog .spread { margin-bottom:18px }
   height:min(680px,88dvh); max-height:94dvh; overflow:hidden;
   box-shadow:0 24px 80px #03131f33
 }
-.picker[open] { display:grid; grid-template-rows:auto minmax(0,1fr) auto }
+.picker[open] { display:grid; grid-template-columns:minmax(0,1fr); grid-template-rows:auto minmax(0,1fr) auto }
 body:has(.picker[open]) { overflow:hidden }
 .picker-top { border-bottom:1px solid var(--line); padding:18px 22px }
 .picker-top .spread { margin-bottom:14px }
@@ -486,4 +486,26 @@ body:has(.picker[open]) { overflow:hidden }
   .picker-foot { padding:10px 14px; gap:9px; font-size:12px }
   .picker-foot button { font-size:12px }
   .picker-foot small { display:none }
+}
+
+.segments {
+  display:flex; align-items:center; gap:5px; padding:14px 20px 0; overflow-x:auto;
+  scrollbar-width:thin
+}
+.picker .segments { padding:13px 0 1px }
+.segments button {
+  flex:none; border:1px solid transparent; background:transparent; font-size:13px;
+  box-shadow:none; color:var(--sub); padding:6px 10px; border-radius:7px
+}
+.segments button:hover { background:var(--bg) }
+.segments button[aria-pressed=true] { background:var(--tint); color:var(--accent) }
+@media (max-width:680px) {
+  .segments { gap:2px; padding:12px 12px 0 }
+  .segments button { padding:6px 8px; font-size:12px }
+  .picker .segments { padding-top:10px }
+}
+@media (max-width:380px) {
+  .segments button { padding-inline:3px }
+  .picker-foot { gap:7px; padding-inline:9px }
+  .picker-foot button { padding-inline:8px }
 }

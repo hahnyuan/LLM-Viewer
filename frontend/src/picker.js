@@ -10,14 +10,22 @@ export function pickerField(key, label, value) {
 
 const normalize = text => text.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '')
 
-export function filterPresets(items, vendor, query) {
+export function segmentFilters() {
+  return `<div class="segments" role="group" aria-label="Device class">
+    ${['', 'Consumer', 'Server', 'Workstation', 'Edge'].map(segment =>
+      `<button type="button" data-segment="${segment}" aria-pressed="${!segment}">${segment || 'All'}</button>`).join('')}
+  </div>`
+}
+
+export function filterPresets(items, vendor, query, segment = '') {
   const capacity = items[0]?.memory_gb && query.match(/\b(\d+(?:\.\d+)?)\s*gb\b/i)
   const text = capacity ? query.replace(capacity[0], '') : query
   const words = text.trim().split(/\s+/).map(normalize)
   return items.filter(item => {
+    if (segment && item.segment !== segment) return false
     if (capacity && Number(item.memory_gb) !== Number(capacity[1])) return false
     if (vendor && (item.vendor || 'Custom') !== vendor) return false
-    const fields = [item.name, item.id, item.vendor, item.family, item.released, ...(item.kinds || [])]
+    const fields = [item.name, item.id, item.vendor, item.family, item.segment, item.released, ...(item.kinds || [])]
     if (item.memory_gb) fields.push(item.memory_gb + ' GB')
     const haystack = fields.filter(Boolean).map(normalize)
     return words.every(word => haystack.some(text => text.includes(word)))
@@ -28,7 +36,8 @@ function row(item, isModel, checked, multiple) {
   const spec = isModel
     ? number(item.params).replace(/ G$/, 'B') + ' params'
     : item.memory_gb + ' GB'
-  const detail = isModel ? item.family : item.bandwidth_gbps + ' GB/s'
+  const detail = isModel ? item.family :
+    [item.segment, item.bandwidth_gbps + ' GB/s', item.unified && 'Unified'].filter(Boolean).join(' · ')
   return `<button class="choice" data-id="${html(item.id)}" aria-pressed="${checked}">
     <span class="choice-name">${html(item.name)}<small>${html(item.vendor || 'Custom')} · ${html(detail)}</small></span>
     <span class="choice-spec">${html(spec)}<small>${html(item.released || '')}</small></span>
@@ -54,6 +63,7 @@ export function openPicker({key, items, selected, onPick}) {
       <div class="picker-search">${searchIcon}
         <input type="search" autofocus autocomplete="off" aria-label="${prompt}" placeholder="${prompt}">
       </div>
+      ${isModel ? '' : segmentFilters()}
     </div>
     <div class="picker-body">
       <div class="vendors" role="group" aria-label="Filter by vendor">
@@ -73,6 +83,7 @@ export function openPicker({key, items, selected, onPick}) {
   const apply = dialog.querySelector('.apply-picks')
   const vendorButtons = dialog.querySelectorAll('[data-vendor]')
   let vendor = ''
+  let segment = ''
 
   function updateSelection() {
     const full = draft.size >= 16
@@ -89,10 +100,16 @@ export function openPicker({key, items, selected, onPick}) {
   }
 
   function render() {
+    for (const button of dialog.querySelectorAll('[data-segment]')) {
+      button.setAttribute('aria-pressed', String(button.dataset.segment === segment))
+    }
+    const available = new Set(items.filter(d => !segment || d.segment === segment).map(d => d.vendor || 'Custom'))
+    if (!available.has(vendor)) vendor = ''
     for (const button of vendorButtons) {
+      button.hidden = !!button.dataset.vendor && !available.has(button.dataset.vendor)
       button.setAttribute('aria-pressed', String(button.dataset.vendor === vendor))
     }
-    const matches = filterPresets(items, vendor, search.value)
+    const matches = filterPresets(items, vendor, search.value, segment)
     choices.innerHTML = matches.map(item => row(item, isModel, draft.has(item.id), multiple)).join('') ||
       '<div class="picker-empty">No matches. Try another name or vendor.<button class="link reset-search">Clear filters</button></div>'
     choices.scrollTop = 0
@@ -120,8 +137,12 @@ export function openPicker({key, items, selected, onPick}) {
     } else if (button.matches('.reset-search')) {
       search.value = ''
       vendor = ''
+      segment = ''
       render()
       search.focus()
+    } else if (button.hasAttribute('data-segment')) {
+      segment = button.dataset.segment
+      render()
     } else if (button.hasAttribute('data-vendor')) {
       vendor = button.dataset.vendor
       render()

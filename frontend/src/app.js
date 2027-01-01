@@ -1,7 +1,7 @@
 import { html, bytes, time, number, network, networkBlocks, graph, operatorDetails, operators, memory, memoryAdvice, memoryIcon, precisionCode, roofline, timeline } from './charts.js'
 
 import {explainFields, hideHelp, renderDocs} from './help.js'
-import {openPicker, pickerField} from './picker.js'
+import {openPicker, pickerField, segmentFilters, filterPresets} from './picker.js'
 import {reportCache} from './reports.js'
 
 const $ = selector => document.querySelector(selector)
@@ -425,14 +425,14 @@ async function sweep(form) {
 }
 
 function libraryRow(item, hw) {
-  const fields = hw ? [item.memory_gb + ' GB', item.bandwidth_gbps + ' GB/s', item.fp16_tflops,
+  const fields = hw ? [item.memory_gb + ' GB', item.bandwidth_gbps + ' GB/s', item.fp16_tflops + (item.fp16_kind?.startsWith('estimated') ? ' *' : ''),
     item.fp8_tflops || '—', item.int8_tops || '—', item.link_gbps ? item.link_gbps + ' GB/s' : '—'] :
     [item.family, params(item.params), params(item.active_params), item.hidden, item.layers, item.vision ? 'Text + image' : 'Text']
   const releaseSource = item.release_source || item.source
   const date = `<time datetime="${html(item.released)}">${html(item.released)}</time>`
   return `<tr><td><b>${html(item.name)}</b>${item.aa ? ' <span class="badge" title="Artificial Analysis">AA</span>' : ''}
     <small>${html(item.id)}${item.source?.startsWith('https://') ? ` · <a href="${html(item.source)}" target="_blank" rel="noopener">Source ↗</a>` : ''}</small>
-    ${!hw ? `<small>${html(item.kinds.join(' · '))}</small>` : ''}</td>
+    <small>${hw ? html(item.segment + (item.unified ? ' · Unified memory' : '')) : html(item.kinds.join(' · '))}</small></td>
     <td>${releaseSource?.startsWith('https://') ? `<a href="${html(releaseSource)}" target="_blank" rel="noopener" title="Release source">${date}</a>` : date}</td>
     ${fields.map(value => `<td>${html(value)}</td>`).join('')}
     <td><button data-pick="${html(item.id)}">Analyze →</button></td></tr>`
@@ -442,35 +442,33 @@ function library() {
   const hw = page === 'hardware'
   const title = hw ? 'Hardware' : 'Models'
   const items = hw ? catalog.hardware : catalog.models
-  const groups = byVendor(items)
-  const columns = hw ? ['Device','Announced','Memory','Bandwidth','FP16','FP8','INT8','Link'] :
+  let segment = ''
+  const columns = hw ? ['Device','Announced','Memory','Bandwidth','FP16 TFLOP/s','FP8 TFLOP/s','INT8 TOP/s','Link'] :
     ['Model','Released','Family','Parameters','Active','Hidden','Layers','Input']
   view.innerHTML = `<div class="spread title"><h1>${title} <small id="results-count" aria-live="polite"></small></h1>
     ${hw ? '<button class="primary" data-action="custom">+ Custom device</button>' : ''}</div>
-    <section class="panel"><div class="head library-controls">
+    <section class="panel">
+    ${hw ? segmentFilters() : ''}
+    <div class="head library-controls">
       <input type="search" id="filter" placeholder="Find ${title.toLowerCase()}…" aria-label="Filter ${title}">
-      <select id="vendor" aria-label="Vendor"><option value="">All vendors</option>${options([...groups.keys()])}</select>
+      <select id="vendor" aria-label="Vendor"><option value="">All vendors</option></select>
       <select id="order" aria-label="Release order"><option value="new">Newest first</option><option value="old">Oldest first</option></select>
     </div>
     <div class="scroll"><table class="library">
       <thead><tr>${columns.map(x => `<th scope="col">${x}</th>`).join('')}<th></th></tr></thead>
     </table></div>
     <p id="no-matches" class="caption" hidden>No matches. Change the vendor or search term.</p>
-    <p class="caption">${hw ? 'Dates refer to public announcements. FP16 and FP8 use TFLOP/s, INT8 uses TOP/s, and bandwidth uses decimal GB/s.' :
+    <p class="caption">${hw ? 'Dates show public announcements. * Estimated FP16: Apple GPU vector rates exclude the Neural Engine; Arc and Max use XMX matrix rates. Unified memory is shared with the OS.' :
       'Parameter counts describe the configured architecture. Active counts depend on expert routing.'}</p></section>`
 
   function update() {
     const query = $('#filter').value.trim().toLowerCase()
     const vendor = $('#vendor').value
+    const groups = byVendor(filterPresets(items, vendor, query, segment))
     const table = $('.library')
     let count = 0
     let body = ''
-    for (const [name, presets] of groups) {
-      if (vendor && vendor !== name) continue
-      const matches = presets.filter(item =>
-        [name, item.name, item.id, item.family, item.released, ...(item.kinds || [])]
-          .join(' ').toLowerCase().includes(query))
-      if (!matches.length) continue
+    for (const [name, matches] of groups) {
       if ($('#order').value === 'old') matches.sort((a,b) => a.released.localeCompare(b.released))
       count += matches.length
       body += `<tbody><tr class="vendor"><th scope="rowgroup" colspan="${columns.length + 1}">
@@ -481,6 +479,21 @@ function library() {
     table.insertAdjacentHTML('beforeend', body)
     $('#results-count').textContent = count === items.length ? count : count + ' / ' + items.length
     $('#no-matches').hidden = count > 0
+  }
+  function updateVendors() {
+    const vendors = [...byVendor(items.filter(item => !segment || item.segment === segment)).keys()]
+    $('#vendor').innerHTML = '<option value="">All vendors</option>' + options(vendors, $('#vendor').value)
+  }
+  updateVendors()
+  for (const button of view.querySelectorAll('[data-segment]')) {
+    button.onclick = () => {
+      segment = button.dataset.segment
+      for (const tab of view.querySelectorAll('[data-segment]')) {
+        tab.setAttribute('aria-pressed', String(tab === button))
+      }
+      updateVendors()
+      update()
+    }
   }
   $('#filter').oninput = $('#vendor').onchange = $('#order').onchange = update
   update()
