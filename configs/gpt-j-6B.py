@@ -17,7 +17,7 @@ def get_num_hidden_layers(model_params):
     return getattr(model_params, "num_hidden_layers")
 
 def get_intermediate_size(model_params):
-    return 16384
+    return getattr(model_params, "n_inner", None) or 4 * get_hidden_size(model_params)
 
 def get_vocab_size(model_params):
     return getattr(model_params, "vocab_size")
@@ -53,7 +53,6 @@ def get_linear_layers(model_params, tp_size: int):
         "k_proj":[hidden_size, hidden_size * key_value_heads // attention_heads // tp_size],
         "v_proj":[hidden_size, hidden_size * key_value_heads // attention_heads // tp_size],
         "out_proj":[hidden_size // tp_size, hidden_size],
-        #"gate_proj":[hidden_size, intermediate_size],
         "up_proj":[hidden_size, intermediate_size // tp_size],
         "down_proj":[intermediate_size // tp_size, hidden_size],
     }
@@ -70,7 +69,7 @@ transformer_layer_graph={
     "sv_matmul":["softmax","v_proj"],
     "out_proj":["sv_matmul"],
     "attn_add":["input","out_proj"],
-    "up_proj":["input"],
+    "up_proj":["attn_norm"],
     "mlp_act":["up_proj"],
     "down_proj":["mlp_act"],
     "mlp_add":["attn_add","down_proj"],
@@ -86,10 +85,8 @@ flashattention_transformer_layer_graph={
     "fused_attention":["q_proj","k_proj","v_proj"],
     "out_proj":["fused_attention"],
     "attn_add":["input","out_proj"],
-    "mlp_norm":["attn_add"],
-    "gate_proj":["mlp_norm"],
-    "up_proj":["mlp_norm"],
-    "mlp_act":["up_proj","gate_proj"],
+    "up_proj":["attn_norm"],
+    "mlp_act":["up_proj"],
     "down_proj":["mlp_act"],
     "mlp_add":["attn_add","down_proj"],
     "output":["mlp_add"]

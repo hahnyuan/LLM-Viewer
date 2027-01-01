@@ -54,7 +54,6 @@ def get_linear_layers(model_params, tp_size: int):
         "k_proj": [hidden_size, hidden_size * key_value_heads // attention_heads // tp_size],
         "v_proj": [hidden_size, hidden_size * key_value_heads // attention_heads // tp_size],
         "out_proj": [hidden_size // tp_size, hidden_size],
-        "gate_proj": [hidden_size, intermediate_size // tp_size],
         "up_proj": [hidden_size, intermediate_size // tp_size],
         "down_proj": [intermediate_size // tp_size, hidden_size],
     }
