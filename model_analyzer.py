@@ -1,8 +1,10 @@
 import os
 import importlib
+import importlib.util
 from hardwares.hardware_params import hardware_params
 from roofline_model import roofline_analyze
-from transformers import AutoTokenizer, AutoConfig, AutoModelForCausalLM
+from transformers import AutoConfig
+from pathlib import Path
 from utils import str_number, str_number_time
 import math
 
@@ -46,25 +48,41 @@ class ModelAnalyzer:
         """
         self.model_id = model_id
         self.hardware = hardware
-        if config_file is None:
-            # get the current file directory
-            current_dir = os.path.dirname(os.path.abspath(__file__))
-            # auto search the config
-            for file in os.listdir(current_dir + "/configs"):
-                if file.endswith(".py") and file.replace(".py", "") in model_id:
-                    config_file = "configs/" + file
-                # print(f"auto search config file {config_file} {file} {model_id}")
-        assert config_file is not None, "config file is not found, please specify it manually."
-        print(f"use config file {config_file} for {model_id}")
         if source == "huggingface":
-            self.model_params = AutoConfig.from_pretrained(model_id, trust_remote_code=True)
+            # Read standard HF config data, never execute code from a model repo.
+            # ChatGLM ships its own Config class: the raw fields suffice here.
+            try:
+                self.model_params = AutoConfig.from_pretrained(model_id, trust_remote_code=False)
+            except ValueError:
+                from transformers import PretrainedConfig
+                from types import SimpleNamespace
+                raw, _ = PretrainedConfig.get_config_dict(model_id)
+                self.model_params = SimpleNamespace(**raw)
+            model_type = getattr(self.model_params, "model_type", None)
         else:
-            if not os.path.exists(f"model_params/{source}.py"):
-                raise Exception(f"model_params/{source}.py is not found")
-            # from model_params.DiT import model_params
             module = importlib.import_module(f"model_params.{source}")
             self.model_params = module.model_params[model_id]
-        self.config = importlib.import_module(config_file.replace("/", ".").replace(".py", ""))
+            model_type = source
+
+        if config_file is None:
+            adapters = {"llama": "Llama", "qwen2": "Llama", "opt": "opt",
+                        "gptj": "gpt-j-6B", "chatglm": "chatglm3", "DiT": "DiT"}
+            adapter = adapters.get(model_type)
+            if adapter is None:
+                raise ValueError(f"Unsupported model_type {model_type!r} for {model_id}. "
+                                 "Specify a compatible adapter with --config_file.")
+            self.config = importlib.import_module(f"configs.{adapter}")
+        else:
+            # Explicitly supplied local Python adapter, not the model config.json.
+            path = Path(config_file)
+            if path.is_file():
+                spec = importlib.util.spec_from_file_location("custom_adapter", path)
+                if spec is None:
+                    raise ValueError("Expected a Python adapter file (.py)")
+                self.config = importlib.util.module_from_spec(spec)
+                spec.loader.exec_module(self.config)
+            else:
+                self.config = importlib.import_module(str(config_file).removesuffix(".py").replace("/", "."))
 
         # temporary variables
         self.results = None
@@ -106,10 +124,11 @@ class ModelAnalyzer:
 
     def save_csv(self, save_path=None):
         if save_path is None:
-            save_path = f"output/{self.model_id[:self.model_id.rfind('/')]}"
-            if not os.path.exists(save_path):
-                os.makedirs(save_path)
-            save_path += f"{self.model_id[self.model_id.rfind('/'):]}"
+            model = Path(self.model_id)
+            relative = model.name if model.is_absolute() or ".." in model.parts else model
+            output = Path("output") / relative
+            output.parent.mkdir(parents=True, exist_ok=True)
+            save_path = str(output)
 
         decode_file_name = f"{save_path}_decode.csv"
         prefill_file_name = f"{save_path}_prefill.csv"

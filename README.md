@@ -64,6 +64,25 @@ NOTE: The time estimated by the roofline model represents the theoretical perfor
 The purpose of creating this tool is to help readers gain a clearer understanding of the key factors that influence LLM inference. 
 Only the relative relationships can be referenced. 
 
+### Local and custom models
+
+Point the CLI at a Hugging Face ID or a directory with `config.json`. The
+`model_type` field selects the adapter, independently of the directory name.
+Dense Qwen2/2.5 models use the Llama-style block; projection biases, RoPE and
+sliding-window effects are not modeled. The web selector lists presets only.
+
+```bash
+python3 analyze_cli.py /data/Qwen2.5-7B-Instruct nvidia_A6000
+python3 analyze_cli.py /data/my-model nvidia_A100 --config_file configs/Llama.py
+```
+
+Use the second form only for a compatible architecture. For a new model, copy
+[the Llama adapter](configs/Llama.py), map its dimensions, define per-rank
+linear layers and the two layer graphs in execution order, and adapt the
+output projection. Pass your trusted local Python file to `--config_file`.
+The analyzer currently expects a decoder-style block with the built-in operator
+names. New operator types require changes to `ModelAnalyzer`.
+
 ## Citation
 
 If you are using LLM-Viewer in your research, please cite our paper:
