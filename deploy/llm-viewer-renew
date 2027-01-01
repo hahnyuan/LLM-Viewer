@@ -1,0 +1,1 @@
+23 3,15 * * * root /usr/bin/certbot renew -q --cert-name llm-viewer.com --deploy-hook '/usr/sbin/nginx -t && /usr/bin/systemctl reload nginx'
