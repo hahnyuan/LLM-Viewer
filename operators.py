@@ -84,39 +84,76 @@ class Trace:
                      n * width * (branches + 1) * self.a, data, data, parents=inputs)
             self.linear("Down", width, h, tp)
             self.scratch = max(self.scratch, (h + (branches + 1) * width) * n * self.a)
+            self.collective("FFN · All-reduce", h, tp)
         else:
-            ep, top = self.s["ep"], layer["top_k"]
-            latent = layer.get("expert_hidden", h)
-            self.linear("Router", h, experts)
-            if latent != h:
-                self.linear("Expert input", h, latent, parents=["FFN norm", "Router"])
-            self.collective("Dispatch · All-to-all", latent * top, ep, scatter=True)
-            if latent == h and ep > 1:
-                self.ops[-1]["inputs"].append("FFN norm")
-            # Uniform independent routing across tokens; no duplicate choices per token.
-            touched = experts * (1 - (1 - top / experts) ** n)
-            shared = layer.get("shared_ffn", f * layer.get("shared", 0))
-            unit = (branches + 1) * latent * f
-            shared_params = (branches + 1) * h * shared
-            self.params += experts * unit + shared_params
-            self.local += (experts * unit / ep + shared_params) / tp
-            self.active += top * unit + shared_params
-            self.add("Routed experts", 2 * n * top * unit / (ep * tp),
-                     (touched * unit * self.w / tp + n * top * (2 * latent + 2 * f / tp) * self.a) / ep,
-                     self.tensor(latent), self.tensor(latent), shape(experts // ep, branches + 1, latent, f // tp),
-                     parents=["FFN norm", "Router"] if latent == h and ep == 1 else None)
-            self.collective("Combine · All-to-all", latent * top, ep, scatter=True)
-            if latent != h:
-                self.linear("Expert output", latent, h)
-            routed = self.ops[-1]["name"]
-            if shared:
-                self.add("Shared experts", 2 * n * shared_params / tp,
-                         shared_params * self.w / tp + n * (2 * h + 2 * shared / tp) * self.a,
-                         self.tensor(h), self.tensor(h), shape(branches + 1, h, shared // tp), ["FFN norm"])
-                self.add("Merge", n * h, 3 * n * h * self.a, self.tensor(h), self.tensor(h),
-                         parents=[routed, "Shared experts"])
-            self.scratch = max(self.scratch, n * (h + 3 * (top * f / ep + shared) / tp) * self.a)
-        self.collective("FFN · All-reduce", h, tp)
+            self.routed_experts(layer, branches)
+
+    def routed_experts(self, layer, branches):
+        layout = self.s["layout"]
+        tp, ep, etp = layout.tp, layout.ep, layout.expert_tp
+        h, width, experts = self.h, layer["ffn"], layer["experts"]
+        top = layer["top_k"]
+        latent = layer.get("expert_hidden", h)
+        tokens = self.n * layout.joined_replicas
+        assignments = tokens * top / ep
+        # Uniform routing gives an average load, not a guarantee of balanced dispatch.
+        touched = experts * (1 - (1 - top / experts) ** tokens)
+        unit = branches + 1
+        per_expert = unit * latent * width
+        self.params += experts * per_expert
+        self.local += experts * per_expert / (ep * etp)
+        self.active += top * per_expert
+
+        self.linear("Router", h, experts)
+        sources = ["FFN norm", "Router"]
+        if latent != h:
+            self.linear("Expert input", h, latent, parents=sources)
+            sources = ["Expert input"]
+        payload = assignments * latent * self.a
+        # Fractional rows are rank averages, not physical tensor extents.
+        data = self.tensor(latent)
+        assigned = f"{assignments:g} mean rows × {latent}"
+        partitions = tp // etp
+        local = f"{self.n / partitions:g} mean rows × {latent}"
+        exchange = payload * (ep - 1) / ep
+        if ep > 1:
+            self.buffers = max(self.buffers, payload)
+            self.add("Dispatch · All-to-all", 0, exchange, local, assigned, parents=sources, link=True)
+            sources = ["Dispatch · All-to-all"]
+        reads = touched * per_expert * self.w / (ep * etp)
+        activations = assignments * (2 * latent + 2 * width / etp) * self.a
+        self.add("Routed experts", 2 * assignments * per_expert / etp, reads + activations,
+                 assigned if ep > 1 else data, assigned if ep > 1 else data,
+                 shape(experts // ep, unit, latent, width // etp), parents=sources)
+        if ep == 1:
+            self.collective("Experts · All-reduce", latent, etp)
+        else:
+            if etp > 1:
+                self.add("Experts · All-reduce", 0, 2 * payload * (etp - 1) / etp,
+                         assigned, assigned, link=True)
+            self.add("Combine · All-to-all", 0, exchange, assigned, local, link=True)
+            # The dispatch divides source tokens across the non-ETP part of attention TP.
+            if partitions > 1:
+                traffic = self.n * latent * self.a * (partitions - 1) / partitions
+                self.add("Tokens · All-gather", 0, traffic, local, data, link=True)
+        if latent != h:
+            self.linear("Expert output", latent, h)
+        routed = self.ops[-1]["name"]
+
+        shared = layer.get("shared_ffn", width * layer.get("shared", 0))
+        if shared:
+            shared_params = unit * h * shared
+            self.params += shared_params
+            self.active += shared_params
+            self.local += shared_params / tp
+            self.add("Shared experts", 2 * self.n * shared_params / tp,
+                     shared_params * self.w / tp + self.n * (2 * h + 2 * shared / tp) * self.a,
+                     self.tensor(h), self.tensor(h), shape(unit, h, shared // tp), ["FFN norm"])
+            self.collective("Shared · All-reduce", h, tp)
+            self.add("Merge", self.n * h, 3 * self.n * h * self.a, self.tensor(h), self.tensor(h),
+                     parents=[routed, self.ops[-1]["name"]])
+        workspace = assignments * width / etp + self.n * shared / tp
+        self.scratch = max(self.scratch, (self.n * h + unit * workspace) * self.a)
 
     def attention(self, layer, context):
         h, tp, n = self.h, self.tp, self.n
