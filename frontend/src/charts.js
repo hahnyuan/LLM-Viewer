@@ -39,55 +39,161 @@ export function operatorDetails(op) {
   </dl>`
 }
 
-// Arrange a DAG by dependency depth. Parallel projections share a column;
-// residual paths bypass intermediate columns along the outer rails.
-export function graph(ops, selected) {
-  const width = 136, height = 62, gap = 39
-  const columns = []
-  const byName = new Map()
-  for (const [index, op] of ops.entries()) {
-    const parents = (op.inputs || []).map(name => byName.get(name)).filter(Boolean)
-    const depth = Math.max(0, ...parents.map(p => p.depth + 1))
-    const node = { op, index, depth, parents }
-    byName.set(op.name, node)
-    ;(columns[depth] ??= []).push(node)
+// Expand grouped cost traces into their actual execution order. Loop iterations
+// are distinct blocks even when they use the same weights.
+export function networkBlocks(layers) {
+  const blocks = []
+  for (const [group, layer] of layers.entries()) {
+    const {ops, kind} = layer
+    const totals = {seconds:0, flops:0, bytes:0}
+    const duration = {memory:0, compute:0, communication:0}
+    for (const op of ops) {
+      totals.seconds += op.seconds
+      totals.flops += op.flops
+      if (op.bound !== 'communication') totals.bytes += op.bytes
+      duration[op.bound] += op.seconds
+    }
+    const bound = Object.keys(duration).sort((a,b) => duration[b] - duration[a])[0]
+    const positions = layer.positions?.length ? layer.positions :
+      Array.from({length:layer.count}, (_,i) => i + 1)
+    const type = kind === 'vision' ? 0 : kind === 'embedding' ? 1 : kind === 'output' ? 3 : 2
+    const subtype = layer.name.replace(/^\d+ · /, '')
+    for (const position of positions) {
+      const name = type === 2 ? 'Block ' + position :
+        layer.count > 1 ? 'Vision ' + position : layer.name
+      blocks.push({...totals, group, position, type, name, bound,
+        subtitle:type === 2 ? subtype : ops.length + (ops.length === 1 ? ' op' : ' ops'),
+        input:ops[0].input, output:(ops.find(op => op.name === "LM head") || ops.at(-1)).output})
+    }
   }
-  const nodes = columns.flat()
-  // Fold the FFN back underneath the attention path. This keeps the
-  // complete block visible on a laptop without shrinking text to fit.
-  const split = columns.findIndex(c => c.some(n => n.op.name === 'FFN norm'))
-  const fold = split > 0
-  const length = fold ? Math.max(split, columns.length - split) : columns.length
-  const w = 64 + length * (width + gap) - gap
-  const laneHeight = cols => Math.max(...cols.map(c => c.length)) * 78 + 32
-  const top = laneHeight(fold ? columns.slice(0, split) : columns)
-  const bottom = fold ? laneHeight(columns.slice(split)) : 0
-  const h = top + bottom
+  return blocks.sort((a,b) => a.type - b.type ||
+    (a.type === 2 ? a.position - b.position : a.group - b.group || a.position - b.position))
+}
+
+export function network(blocks, available) {
+  const width = 106, height = 58, dx = 132, dy = 80
+  const columns = Math.min(blocks.length, Math.max(3, Math.floor((available - 6) / dx)))
+  const w = columns * dx + 6
+  const h = Math.ceil(blocks.length / columns) * dy + 8
+  const edges = []
+  const nodes = blocks.map((block, index) => {
+    const row = Math.floor(index / columns)
+    const offset = index % columns
+    const reverse = row % 2 === 1
+    const x = (reverse ? columns - offset - 1 : offset) * dx + 16
+    const y = 15 + row * dy
+    if (index) {
+      const path = offset === 0 ? `M${x + width / 2} ${y - dy + height}V${y - 2}` :
+        reverse ? `M${x + dx} ${y + height / 2}H${x + width + 2}` :
+                  `M${x + width - dx} ${y + height / 2}H${x - 2}`
+      edges.push(`<path class="edge" d="${path}" marker-end="url(#flow)"/>`)
+    }
+    const title = `${label(block)} · ${html(block.subtitle)} · ${time(block.seconds)}`
+    return `<g class="node ${color(block)}" tabindex="0" role="button" data-block="${index}"
+        aria-label="${title}" transform="translate(${x} ${y})">
+      <title>${title}</title>
+      <rect class="tile" width="${width}" height="${height}" rx="8"/>
+      <text x="9" y="16" ${block.name.length > 12 ? 'textLength="85" lengthAdjust="spacingAndGlyphs"' : ''}>${label(block)}</text>
+      <text class="kind" x="9" y="32">${html(block.subtitle)}</text>
+      <text class="cost" x="9" y="48">${time(block.seconds)}</text>
+      <circle cx="93" cy="44" r="3.5" fill="currentColor"/>
+    </g>`
+  })
+  return `<svg class="dag network" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" aria-label="Full network in execution order">
+    <defs><marker id="flow" markerWidth="5" markerHeight="6" refX="5" refY="3" orient="auto"><path d="M0 0L5 3 0 6Z" fill="#9aaeb6"/></marker></defs>
+    ${edges.join('')}${nodes.join('')}
+  </svg>`
+}
+
+// Each skipped column has a reserved, empty lane. This lets long edges pass
+// through the graph without sharing rails or cutting through an operator.
+export function layout(ops) {
+  const nodes = ops.map((op, index) => ({op, index, order:index, incoming:[], outgoing:[]}))
+  const seen = new Map()
+  const columns = []
+  for (const node of nodes) {
+    const parents = node.op.inputs.map(name => seen.get(name))
+    node.depth = Math.max(0, ...parents.map(p => p.depth + 1))
+    if (!columns[node.depth]) columns[node.depth] = []
+    columns[node.depth].push(node)
+    for (const parent of parents) {
+      const edge = {parent, node, via:[]}
+      parent.outgoing.push(edge)
+      node.incoming.push(edge)
+    }
+    seen.set(node.op.name, node)
+  }
+
+  const edges = nodes.flatMap(n => n.incoming)
+  for (const edge of edges) {
+    const {parent, node} = edge
+    const order = parent.outgoing.length > 1 ? node.index : parent.index
+    for (let depth = parent.depth + 1; depth < node.depth; depth++) {
+      const lane = {depth, order}
+      columns[depth].push(lane)
+      edge.via.push(lane)
+    }
+  }
+  const split = columns.findIndex(col => col.some(n => n.op?.name === 'FFN norm'))
+  const fold = split > 0 ? split : columns.length
+  const length = Math.max(fold, columns.length - fold)
+  const width = 136, height = 62, pitch = 182
+  const w = 76 + length * pitch - (pitch - width)
+  const band = cols => cols.length ? Math.max(...cols.map(c => c.length)) * 80 + 20 : 0
+  const top = band(columns.slice(0, fold))
+  const bottom = band(columns.slice(fold))
   for (const col of columns) {
-    col.forEach((node, i) => {
-      node.back = fold && node.depth >= split
-      const column = node.back ? length - 1 - (node.depth - split) : node.depth
-      node.x = 32 + column * (width + gap)
-      node.y = (node.back ? top + bottom / 2 : top / 2) + 78 * (i - (col.length - 1) / 2)
+    col.sort((a,b) => a.order - b.order)
+    col.forEach((n, i) => {
+      n.back = n.depth >= fold
+      const index = n.back ? length - 1 - (n.depth - fold) : n.depth
+      n.x = 38 + index * pitch
+      n.y = (n.back ? top + bottom / 2 : top / 2) + 80 * (i - (col.length - 1) / 2)
     })
   }
-  const paths = nodes.flatMap(node => node.parents.map(parent => {
-    const x = parent.x + (parent.back ? 0 : width), y = parent.y
-    const end = node.x + (node.back ? width : 0), target = node.y
-    const dir = node.back ? -1 : 1
-    const rail = node.back ? h - 7 - (parent.depth % 2) * 7 : 7 + (parent.index % 2) * 7
-    let d
+  // Fan out in the same order as the destinations, including virtual lanes.
+  for (const node of nodes) {
+    const sourceY = e => (e.via.at(-1) || e.parent).y
+    const targetY = e => (e.via[0] || e.node).y
+    node.incoming.sort((a,b) => sourceY(a) - sourceY(b))
+    node.outgoing.sort((a,b) => targetY(a) - targetY(b))
+  }
+
+  const port = (list, edge) => (list.indexOf(edge) - (list.length - 1) / 2) * 15
+  for (const edge of edges) {
+    const {parent, node, via} = edge
+    const dir = parent.back ? -1 : 1
+    let x = parent.x + (parent.back ? 0 : width)
+    let y = parent.y + port(parent.outgoing, edge)
+    const end = node.x + (node.back ? width : 0)
+    const target = node.y + port(node.incoming, edge)
+    let d = `M${x} ${y}`
     if (parent.back !== node.back) {
-      d = `M${x} ${y} H${w-14} V${target} H${end}`
-    } else if (node.depth - parent.depth === 1) {
-      d = `M${x} ${y} C${x + 20*dir} ${y},${end - 20*dir} ${target},${end} ${target}`
+      const outer = w - 12
+      d += ` H${outer-10} q10 0 10 10 V${target-10} q0 10 -10 10 H${end}`
     } else {
-      const bend = (10 + 6 * (parent.index % 2)) * dir
-      d = `M${x} ${y} h${bend} V${rail} H${end - bend} V${target} H${end}`
+      for (const lane of [...via, node]) {
+        const dest = lane.x + (lane.back ? width : 0)
+        const nextY = lane === node ? target : lane.y
+        d += ` C${x+22*dir} ${y} ${dest-22*dir} ${nextY} ${dest} ${nextY}`
+        if (lane !== node) {
+          x = dest + dir * width
+          y = nextY
+          d += ` H${x}`
+        }
+      }
     }
+    edge.d = d
+  }
+  return {nodes, edges, width, height, w, h:top + bottom}
+}
+
+export function graph(ops, selected) {
+  const {nodes, edges, width, height, w, h} = layout(ops)
+  const paths = edges.map(({parent, node, d}) => {
     const active = parent.index === selected || node.index === selected
     return `<path d="${d}" class="edge ${active ? 'active' : ''}" marker-end="url(#arrow)"/>`
-  }))
+  })
   const max = Math.max(1e-30, ...ops.map(op => op.seconds))
   return `<svg class="dag" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" aria-label="Operator dependencies">
     <defs><marker id="arrow" markerWidth="5" markerHeight="6" refX="5" refY="3" orient="auto"><path d="M0 0L5 3 0 6Z" fill="#9aaeb6"/></marker></defs>
@@ -175,10 +281,10 @@ export function timeline(layers) {
     <div class="timings">${layers.map((l,i) => `<button data-layer="${i}"><i></i>${html(l.name)} × ${l.count}<b>${time(values[i])}</b></button>`).join('')}</div>`
 }
 
-export function operators(ops, selected) {
+export function operators(ops, selected, title = 'Operator') {
   const peak = Math.max(1e-30, ...ops.map(op => op.seconds))
   return `<div class="scroll"><table>
-    <thead><tr><th>Operator</th><th>Bound by</th><th>Work</th><th>Traffic</th><th>OP/byte</th><th>Latency</th></tr></thead>
+    <thead><tr><th>${title}</th><th>Bound by</th><th>Work</th><th>Traffic</th><th>OP/byte</th><th>Latency</th></tr></thead>
     <tbody>${ops.map((op,i) => `<tr class="${i === selected ? 'chosen' : ''}" data-op="${i}">
       <td><button data-op="${i}">${label(op)}</button></td>
       <td><i class="${color(op)}"></i>${html(op.bound)}</td>

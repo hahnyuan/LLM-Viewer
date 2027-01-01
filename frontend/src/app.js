@@ -1,4 +1,4 @@
-import { html, bytes, time, number, graph, operatorDetails, operators, memory, roofline, timeline } from './charts.js'
+import { html, bytes, time, number, network, networkBlocks, graph, operatorDetails, operators, memory, roofline, timeline } from './charts.js'
 
 const $ = selector => document.querySelector(selector)
 const desktop = matchMedia('(min-width:881px)')
@@ -28,6 +28,7 @@ const byId = (list, id) => list.find(item => item.id === id)
 const model = config => byId(catalog.models, config.model)
 const device = config => typeof config.hardware === 'object' ? config.hardware : byId(catalog.hardware, config.hardware)
 let catalog, config, report, request, noticeTimer
+let blocks = [], overview = true
 let page = 'analysis', layer = 0, selected = 0, zoom = 'auto'
 let comparisons = [], pinned = [], sweepKey = 'batch', sweepValues = '1, 2, 4, 8, 16, 32'
 
@@ -164,6 +165,7 @@ const warn = messages => messages.length ? `<div class="warning">${messages.map(
 
 function analysis() {
   const {summary: s, layers, warnings} = report
+  blocks = networkBlocks(layers)
   const c = config
   const stage = {chat:'Generation', prefill:'Prefill', decode:'Decode'}[c.stage]
   view.innerHTML = `<div class="spread title">
@@ -177,13 +179,16 @@ function analysis() {
       ${metric('chip', 'Devices', s.gpus, `Capacity floor · ${s.min_gpus ?? '—'}`)}
     </div>
     <section id="graph" class="panel">
-      <div class="head"><h2>Computation graph</h2><select id="layer" aria-label="Layer group">
-        ${layers.map((l,i) => `<option value="${i}">${html(l.name)} × ${l.count}</option>`).join('')}
+      <div class="head"><h2>Computation graph</h2>
+      <button class="link" data-action="back" hidden>← Full network</button>
+      <select id="layer" aria-label="Network or block">
+        <option value="-1">Full network</option>
+        ${blocks.map((b,i) => `<option value="${i}">${html(b.name + ' · ' + b.subtitle)}</option>`).join('')}
       </select>
       <div class="actions zoom"><button data-action="out" aria-label="Zoom out">−</button>
         <button data-action="fit">Fit</button><button data-action="in" aria-label="Zoom in">+</button>
       </div></div>
-      <div class="canvas"><div class="spread">${legend}<span>Select a node for details</span></div>
+      <div class="canvas"><div class="spread">${legend}<span id="graph-hint"></span></div>
         <span class="swipe">Swipe to explore or choose Fit</span><div id="diagram" class="scroll"></div></div>
       <div id="details"></div><small id="positions"></small>
     </section>
@@ -198,32 +203,57 @@ function analysis() {
         <span><i class="communication"></i>Communication <b>${time(s.communication)}</b></span></div>
       <small class="section-divider">Time by layer group</small>
       ${timeline(layers)}</section>
-    <section id="ops" class="panel"><div class="head"><h2>Operators</h2><small id="layer-name"></small></div><div id="table"></div></section>
+    <section id="ops" class="panel"><div class="head"><h2 id="table-title">Operators</h2><small id="layer-name"></small></div><div id="table"></div></section>
     <section class="panel chart"><h2>Network totals & limits</h2><dl class="facts">
       ${Object.entries({'Parameters':params(s.params), 'Active':params(s.active_params), Work:number(s.ops,'OP'),
         Traffic:bytes(s.traffic), 'Max batch':s.max_batch ?? '—', 'Max context':s.max_context?.toLocaleString('en-US') ?? '—'}).map(([k,v]) =>
          `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}
     </dl></section>
     <footer>Roofline estimates depend on peak rates and efficiency settings. <a href="#docs">Read assumptions →</a></footer>`
-  const attention = layers.findIndex(l => l.ops.some(op => op.name === 'Query'))
-  chooseLayer(attention >= 0 ? attention : Math.max(0, layers.findIndex(l => l.count > 1)))
+  chooseLayer(-1)
 }
 
 function chooseLayer(index) {
+  overview = index === -1
+  zoom = 'auto'
   layer = index
-  $('#layer').value = String(layer)
-  const group = report.layers[layer]
-  $('#layer-name').textContent = group.name + ' · one instance'
-  const positions = group.positions || []
-  $('#positions').textContent = [positions.length ? 'Layers ' + positions.join(', ') : '',
-    config.stage === 'chat' ? 'Prefill shapes · costs include generation' : ''].filter(Boolean).join('  /  ')
-  $('#diagram').scrollLeft = 0
+  const diagram = $('#diagram')
+  $('#layer').value = String(index)
+  $('[data-action="back"]').hidden = overview
+  $('#graph-hint').textContent = overview ? 'Open a block to inspect its operators' : 'Select an operator for details'
+  $('#table-title').textContent = overview ? 'Execution order' : 'Operators'
+  diagram.scrollLeft = diagram.scrollTop = 0
+  if (overview) {
+    $('#layer-name').textContent = 'Full network'
+    $('#positions').textContent = ''
+    $('#details').innerHTML = `<div class="network-caption"><b>${model(config).layers} decoder blocks</b>
+      <span>Follow the arrows in execution order. Select any node to see its operators.</span></div>`
+    drawNetwork()
+    $('#roof').innerHTML = roofline(blocks, -1, report.peak_ops, report.bandwidth)
+    $('#intensity').textContent = 'Each point represents one network node.'
+    $('#table').innerHTML = operators(blocks, -1, 'Node')
+    return
+  }
+  const block = blocks[layer]
+  $('#layer-name').textContent = block.name + ' · ' + block.subtitle
+  $('#positions').textContent = config.stage === 'chat' ? 'Prefill shapes · costs include generation' : ''
   selectOp(0)
+}
+
+function drawNetwork() {
+  const diagram = $('#diagram')
+  diagram.innerHTML = network(blocks, diagram.clientWidth)
+  applyZoom()
 }
 
 function selectOp(index, reveal = false) {
   selected = index
-  const ops = report.layers[layer].ops, op = ops[index]
+  if (overview) {
+    chooseLayer(index)
+    if (reveal) $('#graph').scrollIntoView({block:'start'})
+    return
+  }
+  const ops = report.layers[blocks[layer].group].ops, op = ops[index]
   if (!op) return
   const left = $('#diagram').scrollLeft
   $('#diagram').innerHTML = graph(ops, index)
@@ -347,7 +377,7 @@ function library() {
   const title = hw ? 'Hardware' : 'Models'
   const items = hw ? catalog.hardware : catalog.models
   const groups = byVendor(items)
-  const columns = hw ? ['Device','Released','Memory','Bandwidth','FP16','FP8','INT8','Link'] :
+  const columns = hw ? ['Device','Announced','Memory','Bandwidth','FP16','FP8','INT8','Link'] :
     ['Model','Released','Family','Parameters','Active','Hidden','Layers','Input']
   view.innerHTML = `<div class="spread title"><h1>${title} <small id="results-count" aria-live="polite"></small></h1>
     ${hw ? '<button class="primary" data-action="custom">+ Custom device</button>' : ''}</div>
@@ -360,7 +390,7 @@ function library() {
       <thead><tr>${columns.map(x => `<th scope="col">${x}</th>`).join('')}<th></th></tr></thead>
     </table></div>
     <p id="no-matches" class="caption" hidden>No matches. Change the vendor or search term.</p>
-    <p class="caption">${hw ? 'Arithmetic peaks in TFLOP/s (FP16, FP8) or TOP/s (INT8). Bandwidth uses decimal GB/s.' :
+    <p class="caption">${hw ? 'Dates refer to public announcements. FP16 and FP8 use TFLOP/s, INT8 uses TOP/s, and bandwidth uses decimal GB/s.' :
       'Parameter counts describe the configured architecture. Active counts depend on expert routing.'}</p></section>`
 
   function update() {
@@ -408,9 +438,9 @@ function docs() {
     <h2>Pick a workload</h2>
     <p><b>Prefill</b> processes the prompt. <b>Decode</b> estimates one step at the given context length. <b>Chat</b> combines prefill and generation. The first output token comes from prefill. Chat estimates later steps at the midpoint of the context range. In Chat, tensor shapes describe prefill, while operator totals cover the full request.</p>
     <h2>Inspect one block</h2>
-    <p>Select a layer group and an operator. The graph shows dependencies and the selected operator’s tensor shapes. Bars compare operator times within one block. The timeline groups identical blocks and multiplies their operator times by the repeat count. Its segments show work before overlap, not a measured execution trace.</p>
+    <p>Open a block in the full network, then select an operator. The graph shows dependencies and the selected operator’s tensor shapes. Bars compare operator times within one block. The timeline groups identical blocks and multiplies their operator times by the repeat count. Its segments show work before overlap, not a measured execution trace.</p>
     <h2>Read the roofline</h2>
-    <p>Arithmetic intensity is work divided by bytes transferred. The rising line shows the bandwidth ceiling. The flat line shows peak compute. Their intersection is the point where extra bandwidth stops improving ideal throughput. Click a point to inspect the corresponding operator.</p>
+    <p>Arithmetic intensity is work divided by bytes transferred. The rising line shows the bandwidth ceiling. The flat line shows peak compute. Their intersection is the point where extra bandwidth stops improving ideal throughput. Choose a point to open a network node or inspect an operator inside a block.</p>
     <h2>Check memory</h2>
     <p>Memory capacity limits what fits on a device. Traffic measures bytes moved, including repeated reads. They are different quantities. All units use powers of 1,000. Compare estimates against your runtime before provisioning hardware.</p>
     <h2>Split work across devices</h2>
@@ -531,6 +561,14 @@ async function action(name) {
       break
     case 'clear': request?.abort(); pinned = []; comparisons = []; compare(); break
     case 'saved': request?.abort(); comparisons = [...pinned]; showComparison(); break
+    case 'back': {
+      const previous = layer
+      chooseLayer(-1)
+      const node = $(`[data-block="${previous}"]`)
+      node?.focus({preventScroll:true})
+      node?.scrollIntoView({block:'nearest', inline:'nearest'})
+      break
+    }
     case 'fit': zoom = zoom === 'fit' ? 1 : 'fit'; applyZoom(); break
     case 'in':
     case 'out':
@@ -549,14 +587,15 @@ async function action(name) {
 }
 
 document.addEventListener('click', e => {
-  const target = e.target.closest('button,[data-op]')
+  const target = e.target.closest('button,[data-op],[data-block]')
   if (!target) return
   const d = target.dataset
   if (target.id === 'theme') theme(document.documentElement.dataset.theme !== 'dark')
   else if (d.action) action(d.action)
   else if (d.file) download(d.file)
+  else if (d.block != null) chooseLayer(+d.block)
   else if (d.op) selectOp(+d.op, !target.closest('#diagram'))
-  else if (d.layer) { chooseLayer(+d.layer); $('#graph').scrollIntoView() }
+  else if (d.layer) { chooseLayer(blocks.findIndex(b => b.group === +d.layer)); $('#graph').scrollIntoView() }
   else if (d.run) { config = {...comparisons[d.run].config}; openAnalysis() }
   else if (d.pick) {
     if (page === 'hardware') config.hardware = d.pick
@@ -566,11 +605,20 @@ document.addEventListener('click', e => {
 })
 
 document.addEventListener('keydown', e => {
-  if (e.target.matches('svg [data-op]') && ['Enter',' '].includes(e.key)) {
+  if (e.target.matches('svg [data-block]') && ['Enter',' '].includes(e.key)) {
+    e.preventDefault()
+    chooseLayer(+e.target.dataset.block)
+    $('.node.selected')?.focus()
+  } else if (e.target.matches('svg [data-op]') && ['Enter',' '].includes(e.key)) {
     e.preventDefault()
     const selector = e.target.closest('svg').classList.contains('dag') ? '.node' : '.point'
     const i = e.target.dataset.op
+    const wasOverview = overview
     selectOp(+i)
+    if (wasOverview) {
+      $('.node.selected')?.focus()
+      return
+    }
     $(`${selector}[data-op="${i}"]`)?.focus()
   }
 })
@@ -609,7 +657,9 @@ document.addEventListener('change', e => {
   }
 })
 
-window.addEventListener('resize', () => { if ($('.dag')) applyZoom() })
+window.addEventListener('resize', () => {
+  if ($('.dag')) overview ? drawNetwork() : applyZoom()
+})
 
 let dark = matchMedia('(prefers-color-scheme: dark)').matches
 try { dark = localStorage.getItem('theme') ? localStorage.getItem('theme') === 'dark' : dark } catch {}
