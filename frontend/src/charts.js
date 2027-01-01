@@ -249,6 +249,38 @@ export function roofline(ops, selected, peak, bandwidth) {
   </svg>`
 }
 
+// Estimate the smallest change that could fit. The server recalculates on click.
+export function memoryAdvice(s, c) {
+  if (s.memory <= s.capacity) return null
+  const excess = s.memory - s.capacity
+  const fixed = s.weights + s.metadata
+  const variable = s.memory - fixed
+  const batch = s.max_batch > 0 && s.max_batch < c.batch
+    ? {change:{batch:s.max_batch}, label:`Try batch size ${s.max_batch}`} : null
+
+  if (batch && variable > fixed) return batch
+  for (const bits of [16, 8, 4]) {
+    if (bits >= c.w_bits) continue
+    const raw = s.weights * bits / c.w_bits
+    const scales = bits < 16 ? raw * 8 / bits * 2 / 128 : 0
+    if (raw + scales + variable <= s.capacity) {
+      return {change:{w_bits:bits}, label:`Try ${bits}-bit weights`}
+    }
+  }
+  if (batch) return batch
+  if (s.cache / 2 >= excess && c.kv_bits >= 8) {
+    return {change:{kv_bits:c.kv_bits / 2}, label:`Try ${c.kv_bits / 2}-bit cache`}
+  }
+  if (!c.flash && s.activations > excess) {
+    return {change:{flash:true}, label:'Try FlashAttention'}
+  }
+  return {hint: fixed >= s.capacity
+    ? 'Try a smaller model or distribute its weights across more devices.'
+    : 'Shorten the context or choose a device with more memory.'}
+}
+
+export const memoryIcon = '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M10.3 4.2a2 2 0 0 1 3.4 0L22 19a1.5 1.5 0 0 1-1.3 2.2H3.3A1.5 1.5 0 0 1 2 19Z M12 9v5 M12 17h.01"/></svg>'
+
 export function memory(s) {
   const items = [
     ['Weights', s.weights, 'memory'], ['Cache &amp; state', s.cache, 'compute'],

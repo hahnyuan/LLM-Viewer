@@ -8,6 +8,9 @@
   --line: #dfe5e9;
   --edge: #ced8de;
   --accent: #086953;
+  --alert: #a33a0c;
+  --alert-bg: #fff6ee;
+  --alert-line: #f4bf96;
   --tint: #e2f5ed;
   --memory: #028470;
   --compute: #6556ce;
@@ -27,6 +30,9 @@
   --line: #293944;
   --edge: #3b4e59;
   --accent: #75e8bf;
+  --alert: #ffb487;
+  --alert-bg: #32241f;
+  --alert-line: #8e5236;
   --tint: #193e37;
   --memory: #38ceaa;
   --compute: #ada3ff;
@@ -147,7 +153,21 @@ details[open] > summary::after { content: '−' }
 .metric .icon { color: var(--accent) }
 .metric strong { display:block; margin: 7px 0 3px; font-weight: 620; font-size:clamp(21px,1.85vw,32px); line-height:1.25; letter-spacing:-.045em }
 .head { padding: 15px 21px; gap: 14px; flex-wrap: wrap }
-.head h2 { margin-right:auto }
+.head h2, .graph-title { margin-right:auto }
+.graph-title small { margin-top:4px }
+.memory-alert {
+  display:flex; align-items:center; gap:14px; padding:14px 20px;
+  color:var(--alert); background:var(--alert-bg);
+  border:1px solid var(--alert-line); border-radius:12px;
+}
+.memory-alert > .icon { width:22px; height:22px }
+.memory-alert span { display:block; margin-top:3px; font-size:13px; color:var(--text) }
+.memory-alert button { margin-left:auto; border-color:var(--alert-line); color:var(--alert) }
+.memory-alert button:hover { border-color:var(--alert) }
+.exceeds strong, .exceeds small, .exceeds h3, .exceeds .icon, .over-label { color:var(--alert) }
+.exceeds strong { font-weight:700 }
+.over-label { display:inline-flex; gap:6px; align-items:center; font-weight:600 }
+.over-label .icon { width:15px; height:15px }
 .head select { width:auto; max-width:52%; height:34px; font-size:12px }
 .head input { max-width: 420px }
 .zoom { gap:0 }
@@ -350,7 +370,9 @@ dialog .spread { margin-bottom:18px }
 .network-caption span { font-size:12px; color:var(--sub) }
 @media (max-width:680px) {
   .network-caption { padding:13px 14px }
-  #graph .head h2 { flex:1 0 100% }
+  #graph .graph-title { flex:1 0 100% }
+  .memory-alert { display:grid; grid-template-columns:20px 1fr; align-items:start; gap:10px; padding:13px }
+  .memory-alert button { grid-column:2; margin-left:0; justify-self:start }
   #graph .zoom { margin-left:auto }
   #graph .head select { flex-basis:100% }
 }

@@ -1,4 +1,4 @@
-import { html, bytes, time, number, network, networkBlocks, graph, operatorDetails, operators, memory, roofline, timeline } from './charts.js'
+import { html, bytes, time, number, network, networkBlocks, graph, operatorDetails, operators, memory, memoryAdvice, memoryIcon, roofline, timeline } from './charts.js'
 
 const $ = selector => document.querySelector(selector)
 const desktop = matchMedia('(min-width:881px)')
@@ -7,7 +7,7 @@ const view = $('#view')
 const controls = $('#controls')
 const modal = $('#modal')
 const defaults = {
-  stage: 'chat', batch: 1, prompt: 2048, output: 128, w_bits: 8, a_bits: 16, kv_bits: 16,
+  stage: 'chat', batch: 1, prompt: 16384, output: 2048, w_bits: 8, a_bits: 16, kv_bits: 16,
   flash: true, tp: 1, ep: 1, pp: 1, dp: 1, link_gbps: 0, link_us: 0, overlap: 0,
   compute_efficiency: 1, bandwidth_efficiency: 1, image_size: 0
 }
@@ -163,23 +163,39 @@ function metric(symbol, title, value, note) {
 const legend = `<div class="legend"><span><i class="memory"></i>Memory</span><span><i class="compute"></i>Compute</span><span><i class="communication"></i>Link</span></div>`
 const warn = messages => messages.length ? `<div class="warning">${messages.map(m => html(m)).join('<br>')}</div>` : ''
 
+function memoryAlert(s, advice) {
+  if (!advice) return ''
+  return `<div class="memory-alert" role="alert">
+    ${memoryIcon}
+    <div><strong>${bytes(s.memory - s.capacity)} over capacity per device</strong>
+      <span>${advice.hint || `Weights: ${bytes(s.weights)}. Cache and state: ${bytes(s.cache)}.`} Timing assumes the model fits.</span>
+    </div>
+    ${advice.change ? `<button data-action="adjust">${advice.label}</button>` : ''}
+  </div>`
+}
+
 function analysis() {
   const {summary: s, layers, warnings} = report
+  const advice = memoryAdvice(s, config)
   blocks = networkBlocks(layers)
   const c = config
   const stage = {chat:'Generation', prefill:'Prefill', decode:'Decode'}[c.stage]
   view.innerHTML = `<div class="spread title">
     <div><div class="kicker">${html(device(c).name)} · ${stage} · Estimated</div>
     <h1>${html(model(c).name)}</h1></div>${tools()}</div>
-    ${warn(warnings)}
+    ${memoryAlert(s, advice)}
+    ${warn(warnings.filter(w => !advice || !w.startsWith('Estimated memory exceeds device capacity.')))}
     <div class="metrics">
       ${metric('clock', 'Latency', time(s.latency), c.stage === 'decode' ? 'One decode step' : `First token · ${time(s.ttft)}`)}
       ${metric('bolt', 'Throughput', number(s.throughput,'tok/s'), c.stage === 'prefill' ? 'Prompt tokens' : `Per output token · ${time(s.tpot)}`)}
-      ${metric('stack', 'Peak memory', bytes(s.memory), `Per device · ${bytes(s.capacity)} total`)}
+      ${advice ? `<section class="metric exceeds"><h3>${memoryIcon} Peak memory</h3>
+        <strong>${bytes(s.memory)}</strong><small>Over limit · ${bytes(s.capacity)} available</small></section>`
+        : metric('stack', 'Peak memory', bytes(s.memory), `Per device · ${bytes(s.capacity)} total`)}
       ${metric('chip', 'Devices', s.gpus, `Capacity floor · ${s.min_gpus ?? '—'}`)}
     </div>
     <section id="graph" class="panel">
-      <div class="head"><h2>Computation graph</h2>
+      <div class="head">
+      <div class="graph-title"><h2>Computation graph</h2><small id="graph-hint"></small></div>
       <button class="link" data-action="back" hidden>← Full network</button>
       <select id="layer" aria-label="Network or block">
         <option value="-1">Full network</option>
@@ -188,14 +204,15 @@ function analysis() {
       <div class="actions zoom"><button data-action="out" aria-label="Zoom out">−</button>
         <button data-action="fit">Fit</button><button data-action="in" aria-label="Zoom in">+</button>
       </div></div>
-      <div class="canvas"><div class="spread">${legend}<span id="graph-hint"></span></div>
+      <div class="canvas"><div class="spread">${legend}</div>
         <span class="swipe">Swipe to explore or choose Fit</span><div id="diagram" class="scroll"></div></div>
       <div id="details"></div><small id="positions"></small>
     </section>
     <div class="pair">
       <section class="panel chart"><div class="head"><h2>Roofline</h2><small>Log scale</small></div>
         <div id="roof"></div><small id="intensity"></small></section>
-      <section class="panel chart"><div class="head"><h2>Memory footprint</h2><small>Per device</small></div>${memory(s)}</section>
+      <section class="panel chart"><div class="head"><h2>Memory footprint</h2>
+        ${advice ? `<small class="over-label">${memoryIcon} ${bytes(s.memory - s.capacity)} over capacity</small>` : '<small>Per device</small>'}</div>${memory(s)}</section>
     </div>
     <section class="panel chart"><div class="head"><h2>Execution timeline</h2><small>Grouped by layer type · before overlap</small></div>
       <div class="phases"><span><i class="memory"></i>Memory-bound <b>${time(s.memory_time)}</b></span>
@@ -220,7 +237,7 @@ function chooseLayer(index) {
   const diagram = $('#diagram')
   $('#layer').value = String(index)
   $('[data-action="back"]').hidden = overview
-  $('#graph-hint').textContent = overview ? 'Open a block to inspect its operators' : 'Select an operator for details'
+  $('#graph-hint').textContent = overview ? 'Click a block to see its operators.' : 'Click an operator to inspect tensor shapes and timing.'
   $('#table-title').textContent = overview ? 'Execution order' : 'Operators'
   diagram.scrollLeft = diagram.scrollTop = 0
   if (overview) {
@@ -322,7 +339,8 @@ function showComparison(metric = 'latency') {
     <p>Choose a run to inspect its graph.</p>
     <div class="scroll"><table><thead><tr><th>Run</th>${Object.values(score).map(([label])=>`<th>${label}</th>`).join('')}</tr></thead>
       <tbody>${rows.map((row,i) => `<tr><td><button data-run="${i}">${html(row.name)}</button></td>
-      ${Object.entries(score).map(([key,[,fmt]])=>`<td>${fmt(row.summary[key])}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
+      ${Object.entries(score).map(([key,[,fmt]])=>`<td>${key === 'memory' && row.summary.memory > row.summary.capacity
+          ? `<span class="over-label">${memoryIcon} ${fmt(row.summary.memory)} · over limit</span>` : fmt(row.summary[key])}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
       ${warn(rows.flatMap(r => r.warnings.map(w => r.name + ': ' + w)))}</section>`
 }
 
@@ -504,7 +522,7 @@ async function analyze() {
 function initial() {
   return {...defaults,
     model: catalog.models.find(m => m.id.includes('Qwen4-35B-A3B'))?.id ?? catalog.models[0].id,
-    hardware:byId(catalog.hardware,'nvidia_H100_SXM')?.id ?? catalog.hardware[0].id}
+    hardware:byId(catalog.hardware,'nvidia_RTX5090')?.id ?? catalog.hardware[0].id}
 }
 
 function navigate() {
@@ -550,6 +568,15 @@ async function action(name) {
   switch (name) {
     case 'close': modal.close(); break
     case 'retry': analyze(); break
+    case 'adjust': {
+      const advice = memoryAdvice(report.summary, config)
+      if (advice?.change) {
+        Object.assign(config, advice.change)
+        configuration()
+        analyze()
+      }
+      break
+    }
     case 'reset': config = initial(); configuration(); analyze(); break
     case 'custom': custom(); break
     case 'save':
