@@ -6,6 +6,7 @@ from math import ceil, sqrt
 from catalog import MODELS
 from devices import ALIASES, DEVICES, resolve
 from operators import Trace, shape
+from parallelism import plan
 
 
 # Packed widths describe storage and traffic; the hardware profile supplies peak rates.
@@ -35,20 +36,9 @@ def settings(request, model):
     for k in ("w_bits", "a_bits", "kv_bits"):
         if type(s[k]) not in (int, float) or s[k] not in BIT_WIDTHS:
             raise ValueError(f"{k} must be one of: {', '.join(map(str, BIT_WIDTHS))}")
-    tp = s["tp"]
     if s["image_size"] and not model.get("vision"):
         raise ValueError("This model has no vision encoder")
-    if s["ep"] > 1 and not any(x.get("experts") for x in model["layers"]):
-        raise ValueError("Expert parallelism requires a mixture-of-experts model")
-    for x in model["layers"]:
-        if x.get("experts", 0) % s["ep"]:
-            raise ValueError("EP must divide the number of experts")
-        heads = x.get("linear_heads", x["heads"])
-        keys = x.get("linear_key_heads", x["kv_heads"])
-        if heads % tp or x["ffn"] % tp or x.get("o_groups", tp) % tp:
-            raise ValueError("TP must divide attention heads, output groups and FFN width")
-        if max(keys, tp) % min(keys, tp):
-            raise ValueError("KV heads cannot be divided or replicated evenly across TP ranks")
+    s["layout"] = plan(s, model["layers"])
     low_precision = max(s["w_bits"], s["a_bits"]) <= 8
     fast = hardware.get("fp8_tflops") or hardware.get("int8_tops")
     rate = fast if low_precision and fast else hardware["fp16_tflops"]
@@ -120,18 +110,39 @@ def stages(model, s, tokens, context, prefill):
     yield "Output", "output", 1, 1, final
 
 
+def placement(model, layout, trace, kind, repeats=1):
+    """Yield stage index, executions and distinct weights on that stage."""
+    if kind == "output":
+        yield layout.pp - 1, 1, 1
+    elif kind in ("embedding", "vision"):
+        yield 0, repeats, repeats
+    else:
+        stages = {}
+        for pos in trace.positions:
+            bucket = stages.setdefault(layout.stage(pos), [])
+            bucket.append(model["layers"][pos - 1].get("weight_group", pos - 1))
+        for stage, weights in stages.items():
+            yield stage, len(weights), len(set(weights))
+
+
 def evaluate(model, s, tokens, context, prefill):
     aggregate = Counter()
     layers = []
+    layout = s["layout"]
+    memory = [Counter(weights=0, activations=0, buffers=0, cache=0) for _ in range(layout.pp)]
     for name, kind, count, unique, trace in stages(model, s, tokens, context, prefill):
         aggregate["params"] += trace.params * unique
-        aggregate["weights"] += trace.local * trace.w * unique
-        if kind == "vision" and not prefill:
+        inactive = kind == "vision" and not prefill
+        for stage, runs, copies in placement(model, layout, trace, kind, count):
+            rank = memory[stage]
+            rank["weights"] += trace.local * trace.w * copies
+            if not inactive:
+                rank["cache"] += trace.cache * runs
+                rank["activations"] = max(rank["activations"], trace.scratch)
+                rank["buffers"] = max(rank["buffers"], trace.buffers)
+        if inactive:
             continue
         aggregate["active_params"] += trace.active * unique
-        aggregate["cache"] += trace.cache * count
-        aggregate["activations"] = max(aggregate["activations"], trace.scratch)
-        aggregate["buffers"] = max(aggregate["buffers"], trace.buffers)
         for op in trace.ops:
             comm = op["bound"] == "communication"
             if not comm:
@@ -141,16 +152,18 @@ def evaluate(model, s, tokens, context, prefill):
             aggregate[key] += op["seconds"] * count
         layers.append(dict(name=name, kind=kind, count=count, ops=trace.ops,
                            positions=getattr(trace, "positions", [])))
-    aggregate["weights"] /= s["pp"]
-    aggregate["cache"] /= s["pp"]
-    aggregate["metadata"] = (aggregate["weights"] / trace.w * 2 / 128
-                             if s["w_bits"] < 16 else 0)
+    for rank in memory:
+        rank["metadata"] = rank["weights"] / trace.w * 2 / 128 if s["w_bits"] < 16 else 0
+        if layout.pp > 1:
+            # A stage receives or sends one hidden-state tensor at each boundary.
+            transfer = s["batch"] * tokens * model["hidden"] * trace.a
+            rank["buffers"] = max(rank["buffers"], transfer)
     busy = aggregate["compute_time"] + aggregate["memory_time"]
     comm = aggregate["communication"]
     aggregate["latency"] = busy + comm - s["overlap"] * min(busy, comm)
     for key in ("compute_time", "memory_time", "communication"):
         aggregate.setdefault(key, 0)
-    return aggregate, layers
+    return aggregate, layers, memory
 
 
 def join_layers(first, decode, steps):
@@ -171,21 +184,23 @@ def join_layers(first, decode, steps):
 
 def cache_limit(model, s, spare):
     """Search cache capacity at fixed workspace, including recurrent and windowed layers."""
-    if spare <= 0:
+    if min(spare) <= 0:
         return 0
-    specs = list(groups(model))
+    specs = [(layer, Counter(s["layout"].stage(p) for p in positions))
+             for layer, positions, _ in groups(model)]
     low, high = 0, model["context"] or 10_000_000
     while low < high:
         size = (low + high + 1) // 2
-        required = 0
-        for layer, positions, _ in specs:
+        required = Counter()
+        for layer, per_stage in specs:
             block = Trace(s, s["batch"], 1, model["hidden"])
             if layer["kind"] in ("linear", "mamba"):
                 block.recurrent(layer)
             elif layer["kind"] != "ffn":
                 block.attention(layer, size)
-            required += len(positions) * block.cache
-        if required <= spare * s["pp"]:
+            for stage, count in per_stage.items():
+                required[stage] += count * block.cache
+        if all(required[i] <= space for i, space in enumerate(spare)):
             low = size
         else:
             high = size - 1
@@ -207,13 +222,13 @@ def analyze(request, model=None):
         vision = model["vision"]
         prompt += ceil(s["image_size"] / (vision["patch"] * vision["merge"])) ** 2
     steps = s["output"] - 1 if stage == "chat" else 0
-    pre, first = evaluate(model, s, prompt, prompt, True)
+    pre, first, pre_memory = evaluate(model, s, prompt, prompt, True)
     # Estimate long generation work at the mean decode length; memory at the end.
     midpoint = prompt + ((steps + 1) // 2 if steps else 0)
-    dec, last = evaluate(model, s, 1, midpoint, False)
-    end = dec
+    dec, last, dec_memory = evaluate(model, s, 1, midpoint, False)
+    end_memory = dec_memory
     if steps > 1:
-        end, _ = evaluate(model, s, 1, prompt + steps, False)
+        _, _, end_memory = evaluate(model, s, 1, prompt + steps, False)
 
     if stage == "decode":
         total, layers = dec.copy(), last
@@ -223,25 +238,39 @@ def analyze(request, model=None):
             for key in ("ops", "traffic", "compute_time", "memory_time", "latency", "communication"):
                 total[key] += steps * dec[key]
             layers = join_layers(first, last, steps)
-            for key in ("buffers", "activations", "cache"):
-                total[key] = max(total[key], end[key])
-
-    gpus = s["tp"] * s["ep"] * s["pp"]
-    fixed = total["weights"] + total["metadata"]
-    variable = total["cache"] + total["buffers"] + total["activations"]
+    layout = s["layout"]
     capacity = s["capacity"]
-    # Capacity bounds assume balanced placement and no allocator overhead.
-    spare = capacity - fixed - total["activations"] - total["buffers"]
+    footprints = dec_memory if stage == "decode" else pre_memory
+    if steps:
+        for rank, final in zip(footprints, end_memory, strict=True):
+            for key in ("buffers", "activations", "cache"):
+                rank[key] = max(rank[key], final[key])
+    spare, batches = [], []
+    for rank in footprints:
+        fixed = rank["weights"] + rank["metadata"]
+        scratch = rank["activations"] + rank["buffers"]
+        variable = scratch + rank["cache"]
+        rank["memory"] = fixed + variable
+        spare.append(capacity - fixed - scratch)
+        if variable:
+            batches.append(int(max(0, capacity - fixed) * batch / variable))
+        elif fixed > capacity:
+            batches.append(0)
+    peak = max(range(layout.pp), key=lambda i: footprints[i]["memory"])
+    total.update(footprints[peak])
     max_context = cache_limit(model, s, spare)
+    max_batch = min(batches, default=0)
+    # A self-contained copy needs every attention group sharing its routed experts.
+    aggregate_bytes = sum(rank["memory"] for rank in footprints) * layout.tp * layout.joined_replicas
     if stage == "prefill":
         served = prompt
     else:
         served = steps + 1
-    total.update(memory=fixed + variable, capacity=capacity,
+    total.update(capacity=capacity, peak_stage=peak + 1, max_batch=max_batch,
+                 max_context=max_context, min_gpus=ceil(aggregate_bytes / capacity),
+                 gpus=layout.devices, expert_tp=layout.expert_tp, expert_dp=layout.expert_dp,
                  ttft=pre["latency"], tpot=dec["latency"],
-                 throughput=batch * s["dp"] * served / total["latency"],
-                 gpus=gpus * s["dp"], max_batch=int(max(0, capacity - fixed) * batch / variable),
-                 max_context=max_context, min_gpus=ceil((fixed + variable) * gpus / capacity))
+                 throughput=batch * s["dp"] * served / total["latency"])
     warnings = []
     if s["unified"]:
         warnings.append("Unified memory is shared with the OS and apps. The estimate uses the full preset capacity.")
@@ -251,11 +280,11 @@ def analyze(request, model=None):
         warnings.append("Estimated memory exceeds device capacity. Timing assumes the model fits.")
     if model["context"] and prompt + steps > model["context"]:
         warnings.append("Sequence exceeds the configured context window.")
-    if gpus > 1 and not s["link_gbps"]:
+    if max(s["tp"], s["ep"], s["pp"]) > 1 and not s["link_gbps"]:
         warnings.append("Set a link rate to include transfer time.")
     if s["pp"] > 1:
-        warnings.append("Pipeline capacity assumes balanced stages and no scheduling bubbles.")
-    return dict(summary=dict(total), layers=layers, warnings=warnings,
+        warnings.append("Pipeline stages use contiguous layers. Latency follows one batch without interleaving.")
+    return dict(summary=dict(total), layers=layers, warnings=warnings, pipeline=footprints,
                 peak_ops=s["peak"], bandwidth=s["bandwidth"])
 
 
@@ -266,7 +295,7 @@ def catalog():
         s = settings({}, model)
         if model.get("vision"):
             s["image_size"] = 224
-        total, _ = evaluate(model, s, 1, 1, False)
+        total, _, _ = evaluate(model, s, 1, 1, False)
         models.append(dict(id=model["id"], name=model["name"], family=model["family"],
                            vendor=model["vendor"], released=model["released"],
                            release_source=model.get("release_source", model["source"]),

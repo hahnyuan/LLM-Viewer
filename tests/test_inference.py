@@ -43,8 +43,9 @@ def test_parallel_communication_and_resident_memory():
     base = analyze(dict(model=name, output=1))["summary"]
     scaled = analyze(dict(model=name, output=1, tp=2, ep=2, link_gbps=100))["summary"]
     assert scaled["communication"] > 0
-    assert scaled["gpus"] == 4
-    assert scaled["weights"] < base["weights"] / 2
+    assert scaled["gpus"] == 2
+    assert scaled["expert_tp"] == 1
+    assert scaled["weights"] == analyze(dict(model=name, output=1, tp=2))["summary"]["weights"]
     assert scaled["params"] == base["params"]
 
 
