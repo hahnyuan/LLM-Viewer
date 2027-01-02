@@ -147,6 +147,12 @@ fieldset .row + .row:not(:empty), #parallelism > label { margin-top: 12px }
 }
 select[name=precision] { margin-bottom:10px; font-family:var(--mono) }
 .title small { display: inline-block; vertical-align: middle }
+.research-note {
+  margin: 0; padding: 11px 16px; font-size: 13px; line-height: 1.55; text-wrap: pretty;
+  color: var(--text); background: var(--tint); border-left: 3px solid var(--accent);
+  border-radius: 0 8px 8px 0;
+}
+.research-note strong { color: var(--accent) }
 .panel, .metrics { min-width: 0; background:var(--panel); border: 1px solid var(--line); border-radius: 14px; box-shadow:var(--shadow); overflow:hidden }
 .metrics { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); padding: 18px 0 }
 .metric { padding: 0 clamp(13px,1.55vw,28px); border-right:1px solid var(--line) }

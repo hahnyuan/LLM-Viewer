@@ -2,6 +2,9 @@
 
 **[Open GUI](https://llm-viewer.com/)** · [CLI](#cli) · [Run locally](frontend/README.md) · [Paper](https://arxiv.org/abs/2402.16363)
 
+> [!IMPORTANT]
+> **Quick theoretical estimates for academic research.** These figures are not benchmark results. Actual latency and throughput can differ substantially due to system and operator optimizations, such as request batching and kernel fusion.
+
 LLM Viewer estimates inference latency and memory use from model and hardware specifications. The **GUI** lets you inspect individual operators in a browser. The **CLI** runs the same Roofline calculations offline and exports the results. Neither needs a GPU or model weights.
 
 ## GUI

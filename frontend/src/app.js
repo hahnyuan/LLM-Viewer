@@ -204,6 +204,11 @@ function metric(key, symbol, title, value, note) {
   return `<section data-help="${key}" class="metric"><h3>${icon(symbol)}${title}</h3><strong>${value}</strong><small>${note}</small></section>`
 }
 
+const researchNote = `<p class="research-note" role="note">
+  <strong>Quick theoretical estimates for academic research.</strong>
+  Actual performance can vary widely with system and operator optimizations.
+</p>`
+
 const rate = value => number(value, 'tok/s')
 const stageNames = {chat:'Chat', prefill:'Prefill', decode:'Decode'}
 
@@ -250,6 +255,7 @@ function analysis() {
     <h1 class="model-heading">${html(model(c).name)}
       <span class="precision-tag">(${precisionCode(c)} ${Math.min(c.w_bits, c.a_bits, c.kv_bits) < 16 ? 'Quantization' : 'Precision'})</span>
     </h1></div>${tools()}</div>
+    ${researchNote}
     ${memoryAlert(s, advice)}
     ${warn(warnings.filter(w => !advice || !w.startsWith('Estimated memory exceeds device capacity.')))}
     <div class="metrics">
@@ -381,6 +387,7 @@ function compare() {
     sweepValues = '1, 2, 4, 8'
   }
   view.innerHTML = `<div class="spread title"><h1>Compare runs</h1>${tools()}</div>
+    ${researchNote}
     <section class="panel chart">
       <h2>Parameter sweep</h2>
       <p>Vary one setting while keeping the rest of your configuration fixed.</p>
