@@ -1,5 +1,11 @@
 # Changelog
 
+## v0.6.2 · 2027-01-02
+
+Chat now shows **Decode speed** first, with Prefill just below it. Compare opens on Decode when available. The README and both pages explain why theoretical estimates can differ from benchmarks.
+
+The viewer now defaults to 60% of peak compute and 75% of peak memory bandwidth. The viewer, API and CLI add 1 µs per local operator call for [kernel launches](docs/estimates.md#kernel-launch-overhead). Set **Kernel launch overhead** to 0 or pass `--kernel-launch-us 0` to omit this cost. Older shared links keep their original estimates.
+
 ## v0.6.1 · 2027-01-02
 
 Chat now shows prompt processing speed and generation speed separately. In the [RTX 5090 example](docs/estimates.md#reading-the-three-rates), Decode is estimated at 912 tok/s after the first token. The previous 798 tok/s figure includes prefill and now appears under Total time. The timing model is unchanged.
