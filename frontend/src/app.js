@@ -11,7 +11,7 @@ const modal = $('#modal')
 const defaults = {
   stage: 'chat', batch: 1, prompt: 16384, output: 2048, w_bits: 4, a_bits: 16, kv_bits: 16,
   flash: true, tp: 1, ep: 1, pp: 1, dp: 1, link_gbps: 0, link_us: 0, overlap: 0,
-  compute_efficiency: 0.60, bandwidth_efficiency: 0.75, image_size: 0
+  compute_efficiency: 0.60, bandwidth_efficiency: 0.75, kernel_launch_us: 1, image_size: 0
 }
 const startingConfig = {...defaults, model:'Qwen/Qwen4-35B-A3B', hardware:'nvidia_RTX5090'}
 const precisionPresets = new Map([
@@ -166,11 +166,12 @@ function configuration() {
       <fieldset id="utilization"><legend>Hardware utilization</legend>
         <div class="row">${Object.entries(utilization).map(([key, label]) =>
           field(key, label, Number((100 * c[key]).toPrecision(12)), 0.0001, 100, 'any')).join('')}</div>
+        <div class="row">${field('kernel_launch_us', 'Kernel launch overhead (µs)', c.kernel_launch_us, 0, 1e7, 'any')}</div>
       </fieldset>
       <fieldset id="parallelism"><legend>Parallelism</legend>
         <div class="row">${['tp','ep','pp','dp'].map(k => field(k, k.toUpperCase(), c[k], 1, 1024)).join('')}</div>
         <div class="row">${field('link_gbps','Link (GB/s)', c.link_gbps, 0, 1e7, 'any')}
-          ${field('link_us','Startup (µs)', c.link_us, 0, 1e7, 'any')}</div>
+          ${field('link_us','Link startup (µs)', c.link_us, 0, 1e7, 'any')}</div>
         ${field('overlap','Compute / link overlap (0–1)',c.overlap,0,1,'any')}
       </fieldset>
       <button class="primary run">Run analysis →</button>
@@ -297,6 +298,7 @@ function analysis() {
     <section class="panel chart"><div class="head"><h2 data-help="repeat">Execution timeline</h2><small>Grouped by layer type · before overlap</small></div>
       <div class="phases"><span><i class="memory"></i>Memory-bound <b>${time(s.memory_time)}</b></span>
         <span><i class="compute"></i>Compute-bound <b>${time(s.compute_time)}</b></span>
+        <span data-help="kernel_launch_time">Kernel launches <b>${time(s.kernel_launch_time)}</b></span>
         <span><i class="communication"></i>Communication <b>${time(s.communication)}</b></span></div>
       <small class="section-divider">Time by layer group</small>
       ${timeline(layers)}</section>
@@ -704,6 +706,8 @@ function navigate() {
     try {
       const shared = JSON.parse(decodeURIComponent(fragment))
       const next = initial()
+      // Older shared runs did not charge for kernel launches.
+      if (!Object.hasOwn(shared, 'kernel_launch_us')) next.kernel_launch_us = 0
       for (const key of Object.keys(next)) {
         if (typeof next[key] === typeof shared[key]) next[key] = shared[key]
       }

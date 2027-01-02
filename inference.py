@@ -14,7 +14,7 @@ BIT_WIDTHS = (16, 8, 6, 5, 4, 3, 2, 1.58, 1)
 
 DEFAULTS = dict(stage="chat", prompt=2048, output=128, batch=1, flash=True,
                 tp=1, ep=1, pp=1, dp=1, image_size=0, w_bits=16, a_bits=16,
-                kv_bits=16, link_gbps=0, link_us=0, compute_efficiency=1,
+                kv_bits=16, kernel_launch_us=1.0, link_gbps=0, link_us=0, compute_efficiency=1,
                 bandwidth_efficiency=1, overlap=0)
 
 
@@ -26,10 +26,13 @@ def settings(request, model):
     for k, high in limits.items():
         if type(s[k]) is not int or not int(k != "image_size") <= s[k] <= high:
             raise ValueError(f"Check {k}: expected an integer from {int(k != 'image_size')} to {high}")
-    for k in ("link_gbps", "link_us", "compute_efficiency", "bandwidth_efficiency", "overlap"):
+    ranges = {"kernel_launch_us": (0, 1e7), "link_gbps": (0, 1e7), "link_us": (0, 1e7),
+              "compute_efficiency": (1e-6, 1), "bandwidth_efficiency": (1e-6, 1),
+              "overlap": (0, 1)}
+    for k, (low, high) in ranges.items():
         value = s[k]
-        low, high = (0, 1e7) if k.startswith("link") else (0 if k == "overlap" else 1e-6, 1)
-        if type(value) not in (int, float) or not low <= value <= high or 0 < value < 1e-6:
+        if (type(value) not in (int, float) or not low <= value <= high
+                or (k != "kernel_launch_us" and 0 < value < 1e-6)):
             raise ValueError(f"Check {k}: expected a value from {low} to {high}")
     if s["stage"] not in ("prefill", "decode", "chat") or type(s["flash"]) is not bool:
         raise ValueError("Check stage and flash settings")
@@ -128,6 +131,7 @@ def placement(model, layout, trace, kind, repeats=1):
 
 def evaluate(model, s, tokens, context, prefill):
     aggregate = Counter()
+    launch = s["kernel_launch_us"] * 1e-6
     layers = []
     layout = s["layout"]
     memory = [Counter(weights=0, activations=0, buffers=0, cache=0) for _ in range(layout.pp)]
@@ -145,12 +149,16 @@ def evaluate(model, s, tokens, context, prefill):
             continue
         aggregate["active_params"] += trace.active * unique
         for op in trace.ops:
-            comm = op["bound"] == "communication"
-            if not comm:
-                aggregate["traffic"] += op["bytes"] * count
             aggregate["ops"] += op["flops"] * count
-            key = "communication" if comm else op["bound"] + "_time"
-            aggregate[key] += op["seconds"] * count
+            if op["bound"] == "communication":
+                aggregate["communication"] += op["seconds"] * count
+                continue
+            aggregate["traffic"] += op["bytes"] * count
+            aggregate[op["bound"] + "_time"] += op["seconds"] * count
+            # One launch per local operator call, independent of batch size.
+            # Keep it separate in the summary but include it in the trace.
+            aggregate["kernel_launches"] += count
+            op["seconds"] += launch
         layers.append(dict(name=name, kind=kind, count=count, ops=trace.ops,
                            positions=getattr(trace, "positions", [])))
     for rank in memory:
@@ -161,7 +169,8 @@ def evaluate(model, s, tokens, context, prefill):
             rank["buffers"] = max(rank["buffers"], transfer)
     busy = aggregate["compute_time"] + aggregate["memory_time"]
     comm = aggregate["communication"]
-    aggregate["latency"] = busy + comm - s["overlap"] * min(busy, comm)
+    aggregate["kernel_launch_time"] = aggregate["kernel_launches"] * launch
+    aggregate["latency"] = busy + comm - s["overlap"] * min(busy, comm) + aggregate["kernel_launch_time"]
     for key in ("compute_time", "memory_time", "communication"):
         aggregate.setdefault(key, 0)
     return aggregate, layers, memory
@@ -236,7 +245,8 @@ def analyze(request, model=None):
     else:
         total, layers = pre.copy(), first
         if steps:
-            for key in ("ops", "traffic", "compute_time", "memory_time", "latency", "communication"):
+            for key in ("ops", "traffic", "compute_time", "memory_time", "latency", "communication",
+                        "kernel_launches", "kernel_launch_time"):
                 total[key] += steps * dec[key]
             layers = join_layers(first, last, steps)
     layout = s["layout"]

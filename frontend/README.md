@@ -38,7 +38,8 @@ curl -fsS http://127.0.0.1:5050/api/analyze \
     "output": 2048,
     "w_bits": 4,
     "compute_efficiency": 0.60,
-    "bandwidth_efficiency": 0.75
+    "bandwidth_efficiency": 0.75,
+    "kernel_launch_us": 1
   }'
 ```
 
@@ -47,6 +48,8 @@ Read `summary` for request totals, `layers` for operator costs and `warnings` fo
 For a Chat request, `summary.prefill_throughput` counts input tokens per second. `decode_throughput` counts output tokens per second after the first token. The existing `throughput` field covers the full request in Chat and just the selected phase in Prefill or Decode. All three rates include every sequence across the batch and DP replicas.
 
 Use `prefill_latency` and `decode_latency` for time spent in each phase, in seconds. Their sum equals `latency`. A skipped phase has zero duration and a `null` rate (blank in the browser CSV). For example, Chat with `output: 1` has `decode_steps: 0`. The older `ttft` and `tpot` fields still estimate the first token and a single decode step even when a phase is skipped.
+
+`kernel_launches` counts local operator calls. `kernel_launch_time` gives their total launch overhead in seconds, already included in `latency`. Set `kernel_launch_us` to 0 to exclude that overhead.
 
 For a parameter sweep, send an array of 1–16 analysis requests to `POST /api/sweep`. The response contains one report per input in the same order.
 

@@ -19,8 +19,9 @@ export const sections = [
     ['flash', 'FlashAttention', 'Avoid storing the full attention score matrix in device memory.', 'The estimate reduces temporary storage and traffic. It keeps the same attention operation count and does not model kernel-specific tiling.']
   ]],
   ['Hardware utilization', [
-    ['compute_efficiency', 'Compute (% of peak)', 'Share of peak compute available to operators. At 60%, a 100 TFLOP/s device supplies 60 TFLOP/s.', 'The web default is 60%. Use 100% to inspect the theoretical ceiling. This is an assumption, not a reading from a GPU monitor.'],
-    ['bandwidth_efficiency', 'Memory bandwidth (% of peak)', 'Share of peak device memory bandwidth available to operators. It does not change memory capacity or link speed.', 'The web default is 75%. On an RTX 5090, 1,792 GB/s × 0.75 gives 1,344 GB/s. For a peak-rate comparison set both percentages to 100.']
+    ['compute_efficiency', 'Compute (% of peak)', 'Share of peak compute available to operators. At 60%, a 100 TFLOP/s device supplies 60 TFLOP/s.', 'The web default is 60%. For peak Roofline estimates, set both percentages to 100 and launch overhead to 0. This is an assumption, not a reading from a GPU monitor.'],
+    ['bandwidth_efficiency', 'Memory bandwidth (% of peak)', 'Share of peak device memory bandwidth available to operators. It does not change memory capacity or link speed.', 'The web default is 75%. On an RTX 5090, 1,792 GB/s × 0.75 gives 1,344 GB/s.'],
+    ['kernel_launch_us', 'Kernel launch overhead (µs)', 'Average launch time that adds to each local operator call. Set it to 0 for a pure Roofline estimate.', 'The default is 1 µs. Each local operator counts as one launch, even when it processes a batch. A real engine may fuse several operators or split one into multiple kernels. Link startup is separate.']
   ]],
   ['Parallelism', [
     ['tp', 'TP · Tensor parallelism', 'Split attention and dense projections over TP ranks. With EP set to 1, TP also splits each routed expert.', 'The query heads, output groups and dense widths must divide evenly across TP ranks. KV heads must split or replicate evenly.'],
@@ -32,8 +33,8 @@ export const sections = [
     ['dp', 'DP · Data parallelism', 'Run a separate batch on each attention replica. Total batch size is Batch size × DP.', 'When EP spans attention groups, replicas share experts. Otherwise they run independently.'],
     ['layout', 'Example · 8 devices', 'For 256 routed experts and TP 8, change EP from 1 to 4 to 8. All three layouts use eight devices if DP and PP are 1.', 'Each rank holds 256, 64 or 32 experts respectively, with 1/8, 1/2 or all of each expert’s width. EP must divide TP × DP. Routing assumes uniform assignments, so fractional rows in the graph are averages.'],
     ['link_gbps', 'Link (GB/s)', 'Effective one-way bandwidth per rank between devices. Zero skips transfer time.', 'Use a sustained one-way rate rather than a bidirectional sum. The same link rate applies to collectives and pipeline transfers.'],
-    ['link_us', 'Startup (µs)', 'Fixed delay per collective or pipeline hop, in microseconds. It still applies at a zero link rate.'],
-    ['overlap', 'Compute / link overlap', 'How much of the shorter interval can overlap: 0 adds both times; 1 keeps the longer time.', 'The viewer subtracts overlap × min(operator time, communication time) in each phase.']
+    ['link_us', 'Link startup (µs)', 'Fixed delay per collective or pipeline hop, in microseconds. It still applies at a zero link rate.'],
+    ['overlap', 'Compute / link overlap', 'How much of the shorter interval can overlap: 0 adds both times; 1 keeps the longer time.', 'The viewer subtracts overlap × min(compute-bound time + memory-bound time, communication time) in each phase. Kernel launch overhead is added separately.']
   ]],
   ['Device specifications', [
     ['name', 'Device name', 'Label for a custom device in analysis, shared links and exports.'],
@@ -45,7 +46,7 @@ export const sections = [
     ['device_link', 'Device link (GB/s)', 'One-way link specification for the device. To include transfer time, set the effective rate under Parallelism.']
   ]],
   ['Latency and throughput', [
-    ['latency', 'Latency', 'Estimated elapsed time for the selected stage and batch.', 'Chat latency equals time to first token plus the remaining decode steps multiplied by time per output token. The estimates exclude queuing, host work and network round trips to the client.'],
+    ['latency', 'Latency', 'Estimated elapsed time for the selected stage and batch.', 'Chat latency equals time to first token plus the remaining decode steps multiplied by time per output token. Estimates exclude queuing, other host work and network round trips to the client.'],
     ['ttft', 'First token · TTFT', 'Time to first token: the prefill time for the batch, including the projection to vocabulary logits.'],
     ['tpot', 'Per output token · TPOT', 'Time for one decode step after the first token. In Chat this uses the midpoint context length.', 'A step produces one token per sequence, so its duration is not generally the reciprocal of aggregate throughput.'],
     ['prefill_throughput', 'Prefill (tok/s)', 'Input tokens per second across all sequences, including image tokens. Prefill ends when the first output token is ready.', 'Divide the total input token count by time to first token. The first output token does not count toward the input rate.'],
@@ -78,9 +79,10 @@ export const sections = [
   ]],
   ['Execution timeline', [
     ['repeat', 'Layer groups and repeats', 'The timeline groups matching blocks. A group marked × 10 contributes ten times the cost of one instance.', 'Select a group to open its first occurrence. The operator table shows one instance. The timeline shows costs before overlap. In Chat, one operator can hit different limits in prefill and decode.'],
-    ['compute_time', 'Compute-bound time', 'Sum of durations of operators limited by arithmetic throughput, before communication overlap.'],
-    ['memory_time', 'Memory-bound time', 'Sum of durations of operators limited by device memory bandwidth, before communication overlap.'],
-    ['communication', 'Communication time', 'Total transfer and startup time for collectives and stage boundaries before overlap.', 'The overlap setting can make total latency smaller than the sum of the three time categories.']
+    ['compute_time', 'Compute-bound time', 'Time limited by arithmetic throughput, excluding launches and before communication overlap.'],
+    ['memory_time', 'Memory-bound time', 'Time limited by device memory bandwidth, excluding launches and before communication overlap.'],
+    ['kernel_launch_time', 'Kernel launches', 'Total launch overhead across all local operator calls, including repeated layers and decode steps.', 'Operator times in the graph and table already include this cost. Collectives and pipeline transfers use link startup instead.'],
+    ['communication', 'Communication time', 'Total transfer and startup time for collectives and stage boundaries before overlap.', 'The overlap setting can make total latency smaller than the sum of the time categories.']
   ]],
   ['Model and hardware catalogs', [
     ['params', 'Parameters', 'Estimated count of unique model weights. Reusing a layer does not allocate its weights again.', 'The catalog includes supported vision weights. An analysis with image size zero counts the text backbone alone. Checkpoint totals may include additional predictors or encoders.'],

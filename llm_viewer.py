@@ -37,7 +37,8 @@ def main():
     parser.add_argument("--hardware", default="nvidia_H100_SXM")
     parser.add_argument("--csv", type=Path, help="Write per-operator estimates to this file")
     parser.add_argument("--full", action="store_true", help="Include layer traces in JSON")
-    hints = {"link_gbps": "One-way bandwidth per rank in GB/s",
+    hints = {"kernel_launch_us": "Exposed launch overhead in microseconds per local operator (default: 1; 0 disables)",
+             "link_gbps": "One-way bandwidth per rank in GB/s",
              "link_us": "Startup latency per collective or hop in microseconds",
              "overlap": "Fraction of the shorter compute or link interval hidden (0–1)",
              "stage": "prefill, decode or chat"}

@@ -2,16 +2,16 @@
 
 # Reading a report
 
-## Why Block 4 spends 22.6 ms on routed experts
+## Why Block 4 spends 24.6 ms on routed experts
 
 Run the [RTX 5090 example](../README.md#cli) with 4-bit weights, 60% compute and 75% memory bandwidth. The effective rates are 251.4 TFLOP/s and 1,344 GB/s. In **Block 4 → Routed experts**, prefill processes 16,384 tokens together. Each decode step processes just one. That difference changes which hardware limit matters.
 
-| Phase | Work ÷ compute rate | Traffic ÷ bandwidth | Time per call | Calls |
-| --- | ---: | ---: | ---: | ---: |
-| Prefill | 3.280 ms | 1.298 ms | **3.280 ms** | 1 |
-| Decode | 0.200 µs | 9.423 µs | **9.423 µs** | 2,047 |
+| Phase | Work ÷ compute rate | Traffic ÷ bandwidth | Launch | Time per call | Calls |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Prefill | 3.280 ms | 1.298 ms | 1 µs | **3.281 ms** | 1 |
+| Decode | 0.200 µs | 9.423 µs | 1 µs | **10.423 µs** | 2,047 |
 
-The Roofline model takes the longer time **in each phase**. Prefill hits the compute limit; decode hits the bandwidth limit. Adding the two contributions gives `3.280 ms + 2,047 × 9.423 µs ≈ 22.6 ms`. Taking the maximum only once, after adding up all the work and traffic, would miss the change in bottleneck.
+For each local operator, take the longer of compute and memory time, then add one launch. Prefill hits the compute limit; decode hits the bandwidth limit. Adding the two contributions gives `3.281 ms + 2,047 × 10.423 µs ≈ 24.6 ms`. Taking the maximum only once, after adding up all the work and traffic, would miss the change in bottleneck.
 
 ![Routed experts on the Roofline chart and a breakdown of the 18.5 GB memory estimate](../figs/qwen4-roofline.png)
 
@@ -27,7 +27,7 @@ The graph shows each block in execution order. The CLI groups identical blocks t
 | `decode` | Generate one token at the specified context length | Batch |
 | `chat` | Prefill, then generate the remaining tokens | Batch × output tokens |
 
-For the whole model, prefill produces the first output token in an estimated 371.0 ms. The viewer estimates the remaining 2,047 steps at a context length of 17,408 tokens and checks the final cache at 18,431. Total latency is about `371.0 ms + 2,047 × 1.1993 ms ≈ 2.83 s`. The API returns seconds and bytes; the viewer uses decimal units.
+For the whole model, prefill produces the first output token in an estimated 371.5 ms. The viewer estimates the remaining 2,047 steps at a context length of 17,408 tokens and checks the final cache at 18,431. Total latency is about `371.5 ms + 2,047 × 1.6223 ms ≈ 3.69 s`. The API returns seconds and bytes; the viewer uses decimal units.
 
 ## Reading the three rates
 
@@ -35,13 +35,21 @@ For the same RTX 5090 example, the first token comes from prefill. That leaves 2
 
 | Rate | Tokens divided by elapsed time | Estimate |
 | --- | --- | ---: |
-| Prefill | 16,384 input tokens ÷ 0.37103 s | 44,158 tok/s |
-| Decode | 2,047 subsequent output tokens ÷ 2.45498 s | 834 tok/s |
-| End to end | 2,048 output tokens ÷ 2.82601 s | 725 tok/s |
+| Prefill | 16,384 input tokens ÷ 0.371456 s | 44,108 tok/s |
+| Decode | 2,047 subsequent output tokens ÷ 3.320863 s | 616 tok/s |
+| End to end | 2,048 output tokens ÷ 3.692318 s | 555 tok/s |
 
 To compare with a benchmark that starts its timer **after the first token**, use Decode. For this example, set **Context tokens** to 17,408 in standalone Decode to match the midpoint used in Chat. At 16,384, Decode starts with a shorter context.
 
-The model treats all 423 operator calls in this decode step as bandwidth-bound. At an assumed 1,344 GB/s, moving 1.612 GB takes 1.199 ms. Small kernels may sustain much less bandwidth, and the estimate omits kernel launch time, weight unpacking and token sampling. It assumes one output token per sequence per step, without speculative decoding.
+The model treats all 423 operator calls in this decode step as bandwidth-bound. At an assumed 1,344 GB/s, moving 1.612 GB takes 1.199 ms. At 1 µs per launch, 423 calls add 0.423 ms, bringing the step to 1.622 ms. The estimate assumes one token per sequence per step, without speculative decoding.
+
+## Kernel launch overhead
+
+Under **Hardware utilization**, set **Kernel launch overhead (µs)** to the average delay per launch that remains after scheduling. Use 0 for the original Roofline calculation. The CLI flag is `--kernel-launch-us`; Python and the API use `kernel_launch_us`.
+
+The default is **1 µs per kernel**. With CUDA Graphs, [Together AI](https://www.together.ai/blog/road-to-together-compiler) measured 1.051 µs on H100 and 0.915 µs on B200. [Stanford Hazy Research](https://hazyresearch.stanford.edu/blog/2025-05-27-no-bubbles) measured about 1.3 µs on H100. These measurements describe the gap between kernels, not the time the CPU spends submitting an entire graph. Use your engine’s measured gap when available.
+
+LLM Viewer counts one launch per local operator call, including each repeated layer. A batch shares the launch. Real engines may fuse or split operations. Collectives and pipeline transfers use **Link startup** instead. The timeline lists launch overhead separately; graph and table times already include it.
 
 ## Settings and limits
 
@@ -60,7 +68,7 @@ The model treats all 423 operator calls in this decode step as bandwidth-bound. 
 
 The device count is `TP × PP × DP`. Expert parallelism reuses these ranks. The memory breakdown comes from the stage with the largest footprint. See [parallel layouts](parallelism.md) for a worked eight-device example and [hardware profiles](hardware.md) for the per-device conventions.
 
-Set `--link-gbps 100` for an effective one-way rate of 100 **GB/s** per rank. A zero rate skips transfer time even if the device lists a link speed. `--link-us` adds a startup delay in microseconds for each collective or pipeline hop. `--overlap` hides a fraction of the shorter of communication time and operator time.
+Set `--link-gbps 100` for an effective one-way rate of 100 **GB/s** per rank. A zero rate skips transfer time even if the device lists a link speed. `--link-us` adds a startup delay in microseconds for each collective or pipeline hop. `--overlap` hides a fraction of the shorter of communication time and local compute plus memory time. Kernel launch overhead is added after overlap.
 
 ## Presets and local configurations
 
