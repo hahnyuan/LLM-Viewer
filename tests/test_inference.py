@@ -26,6 +26,39 @@ def test_complete_stage_and_shapes(name):
     assert summary["params"] == analyze(dict(config, stage="decode"))["summary"]["params"]
 
 
+def test_chat_rates_match_each_phase_at_its_own_context():
+    # A 224 px image adds 7 × 7 merged patches to each of six sequences.
+    config = dict(model="Qwen/Qwen4-35B-A3B", prompt=16384, image_size=224,
+                  output=2048, batch=2, dp=3, hardware="nvidia_RTX5090", w_bits=4)
+    chat = analyze(config)["summary"]
+    prefill = analyze(dict(config, stage="prefill"))["summary"]
+    step = analyze(dict(config, stage="decode", prompt=17408))["summary"]
+    assert chat["prefill_latency"] == prefill["latency"]
+    assert chat["prefill_throughput"] == prefill["throughput"]
+    assert chat["prefill_throughput"] * chat["prefill_latency"] == pytest.approx(6 * (16384 + 49))
+    assert chat["decode_steps"] == 2047
+    assert chat["decode_latency"] == pytest.approx(2047 * step["latency"])
+    assert chat["decode_throughput"] == step["throughput"]
+    assert chat["decode_throughput"] * chat["decode_latency"] == pytest.approx(6 * 2047)
+    assert chat["latency"] == pytest.approx(chat["prefill_latency"] + chat["decode_latency"])
+    assert chat["throughput"] * chat["latency"] == pytest.approx(6 * 2048)
+
+
+def test_skipped_phase_has_no_rate():
+    config = dict(model="facebook/opt-125m", prompt=128, output=1)
+    for stage in ("chat", "prefill"):
+        report = analyze(dict(config, stage=stage))["summary"]
+        assert report["decode_steps"] == report["decode_latency"] == 0
+        assert report["decode_throughput"] is None
+        assert report["prefill_latency"] == report["latency"]
+    decode = analyze(dict(config, stage="decode"))["summary"]
+    assert decode["prefill_latency"] == 0
+    assert decode["prefill_throughput"] is None
+    assert decode["decode_steps"] == 1
+    assert decode["decode_latency"] == decode["latency"]
+    assert decode["decode_throughput"] == decode["throughput"]
+
+
 def test_local_dense_layer_by_hand():
     model = parse_config(dict(hidden_size=64, intermediate_size=128, num_hidden_layers=1,
                               num_attention_heads=4, num_key_value_heads=2, vocab_size=1024))

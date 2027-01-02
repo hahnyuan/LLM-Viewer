@@ -29,6 +29,7 @@ const icons = {
   sun: 'M17 12a5 5 0 1 1-10 0 5 5 0 0 1 10 0M12 1v2m0 18v2M1 12h2m18 0h2M4 4l2 2m12 12 2 2m0-16-2 2M6 18l-2 2',
   tune: 'M3 7h4m5 0h9M7 5h5v4H7zM3 17h9m5 0h4M12 15h5v4h-5z',
   clock: 'M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0M12 7v5l4 2',
+  prompt: 'M4 5h16M4 10h16M4 15h10M4 20h6',
   bolt: 'M14 2 4 14h7l-1 8 10-13h-7z',
   stack: 'm2 7 10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5',
   chip: 'M5 5h14v14H5ZM9 9h6v6H9zM9 2v3m6-3v3M9 19v3m6-3v3M2 9h3m-3 6h3m14-6h3m-3 6h3'
@@ -203,6 +204,25 @@ function metric(key, symbol, title, value, note) {
   return `<section data-help="${key}" class="metric"><h3>${icon(symbol)}${title}</h3><strong>${value}</strong><small>${note}</small></section>`
 }
 
+const rate = value => number(value, 'tok/s')
+const stageNames = {chat:'Chat', prefill:'Prefill', decode:'Decode'}
+
+function timingMetrics(s, stage) {
+  if (stage !== 'chat') {
+    const prefill = stage === 'prefill'
+    return metric(stage + '_throughput', prefill ? 'prompt' : 'bolt', stageNames[stage],
+      rate(s.throughput), prefill ? 'Input tokens' : 'Output tokens') +
+      metric('latency', 'clock', 'Latency', time(s.latency), prefill ? 'Time to first token' : 'One decode step') +
+      metric('gpus', 'chip', 'Devices', s.gpus, `Capacity floor · ${s.min_gpus}`)
+  }
+  const decodeNote = s.decode_steps
+    ? `${time(s.tpot)}/step · ${time(s.decode_latency)} total`
+    : 'No decode steps'
+  return metric('prefill_throughput', 'prompt', 'Prefill', rate(s.prefill_throughput), `First token · ${time(s.ttft)}`) +
+    metric('decode_throughput', 'bolt', 'Decode', rate(s.decode_throughput), decodeNote) +
+    metric('throughput', 'clock', 'Total time', time(s.latency), `${rate(s.throughput)} end to end`)
+}
+
 const legend = `<div class="legend"><span><i class="memory"></i>Memory</span><span><i class="compute"></i>Compute</span><span><i class="communication"></i>Link</span></div>`
 const warn = messages => messages.length ? `<div class="warning">${messages.map(m => html(m)).join('<br>')}</div>` : ''
 
@@ -223,24 +243,24 @@ function analysis() {
   blocks = networkBlocks(layers)
   const c = config
   const hasExperts = layers.some(group => group.ops.some(op => op.name === 'Routed experts'))
-  const stage = {chat:'Generation', prefill:'Prefill', decode:'Decode'}[c.stage]
+  const sequences = c.batch * c.dp
+  const scope = sequences > 1 ? ` · ${sequences} sequences combined` : ''
   view.innerHTML = `<div class="spread title">
-    <div><div class="kicker">${html(device(c).name)} · ${stage} · Estimated</div>
+    <div><div class="kicker">${html(device(c).name)} · ${stageNames[c.stage]} · Roofline estimate${scope}</div>
     <h1 class="model-heading">${html(model(c).name)}
       <span class="precision-tag">(${precisionCode(c)} ${Math.min(c.w_bits, c.a_bits, c.kv_bits) < 16 ? 'Quantization' : 'Precision'})</span>
     </h1></div>${tools()}</div>
     ${memoryAlert(s, advice)}
     ${warn(warnings.filter(w => !advice || !w.startsWith('Estimated memory exceeds device capacity.')))}
     <div class="metrics">
-      ${metric('latency', 'clock', 'Latency', time(s.latency), c.stage === 'decode' ? 'One decode step' : `First token · ${time(s.ttft)}`)}
-      ${metric('throughput', 'bolt', 'Throughput', number(s.throughput,'tok/s'), c.stage === 'prefill' ? 'Prompt tokens' : `Per output token · ${time(s.tpot)}`)}
+      ${timingMetrics(s, c.stage)}
       ${advice ? `<section data-help="memory" class="metric exceeds"><h3>${memoryIcon} Peak memory</h3>
         <strong>${bytes(s.memory)}</strong><small>Over limit · ${bytes(s.capacity)} available</small></section>`
         : metric('memory', 'stack', 'Peak memory', bytes(s.memory), `Per device · ${bytes(s.capacity)} total`)}
-      ${metric('gpus', 'chip', 'Devices', s.gpus, `Capacity floor · ${s.min_gpus ?? '—'}`)}
     </div>
-    ${hasExperts || c.pp > 1 ? `<div class="layout-facts">
-      <span>TP ${c.tp} × PP ${c.pp} × DP ${c.dp} = <b>${s.gpus} ${s.gpus === 1 ? 'device' : 'devices'}</b></span>
+    ${c.stage === 'chat' || hasExperts || c.pp > 1 ? `<div class="layout-facts">
+      <span data-help="gpus">TP ${c.tp} × PP ${c.pp} × DP ${c.dp} = <b>${s.gpus} ${s.gpus === 1 ? 'device' : 'devices'}</b></span>
+      ${c.stage === 'chat' ? `<span data-help="min_gpus">Capacity floor <b>${s.min_gpus}</b></span>` : ''}
       ${hasExperts ? `<span data-help="ep">EP <b>${c.ep}</b></span>
         <span data-help="expert_tp">Expert TP <b>${s.expert_tp}</b></span>
         <span data-help="expert_dp">Expert DP <b>${s.expert_dp}</b></span>` : ''}
@@ -350,8 +370,8 @@ function applyZoom() {
 const sweepChoices = { batch:'Batch size', prompt:'Prompt / context', output:'Output tokens',
   w_bits:'Weight bits', a_bits:'Activation bits', kv_bits:'KV / state bits', tp:'Tensor parallelism', hardware:'Hardware' }
 const score = {
-  latency:['Latency',time], throughput:['Throughput',n=>number(n,'tok/s')],
-  memory:['Peak memory',bytes], ttft:['First token',time], tpot:['Per token',time]
+  latency:['Latency',time], prefill_throughput:['Prefill',rate], decode_throughput:['Decode',rate],
+  throughput:['End to end',rate], memory:['Peak memory',bytes], ttft:['First token',time], tpot:['Decode step',time]
 }
 
 function compare() {
@@ -383,18 +403,27 @@ function compare() {
 }
 
 function showComparison(metric = 'latency') {
-  const rows = comparisons
+  // Saved runs can mix stages. Only Chat counts outputs over the full request.
+  const rows = comparisons.map(({config, summary, name, warnings}) => ({
+    name, warnings, summary: {
+      ...summary,
+      throughput: config.stage === 'chat' ? summary.throughput : null,
+      ttft: summary.prefill_latency || null,
+      tpot: summary.decode_steps ? summary.tpot : null
+    }
+  }))
+  const columns = Object.entries(score).filter(([key]) => rows.some(row => row.summary[key] != null))
   const format = score[metric][1]
   const max = Math.max(...rows.map(row=>row.summary[metric])) || 1
   $('#comparisons').innerHTML = `<section class="panel chart">
-    <div class="spread"><h2>Results</h2>${chooser('metric','Chart metric',Object.entries(score).map(([id,[name]])=>({id,name})),metric)}</div>
+    <div class="spread"><h2>Results</h2>${chooser('metric','Chart metric',columns.map(([id,[name]])=>({id,name})),metric)}</div>
     <div class="bars">${rows.map((row,i) => `<button data-run="${i}">
       <span>${html(row.name)}</span><span class="track"><span style="width:${row.summary[metric] / max * 100}%"></span></span>
       <b>${format(row.summary[metric])}</b></button>`).join('')}</div>
     <p>Choose a run to inspect its graph.</p>
-    <div class="scroll"><table><thead><tr><th>Run</th>${Object.values(score).map(([label])=>`<th>${label}</th>`).join('')}</tr></thead>
+    <div class="scroll"><table><thead><tr><th>Run</th>${columns.map(([,[label]])=>`<th>${label}</th>`).join('')}</tr></thead>
       <tbody>${rows.map((row,i) => `<tr><td><button data-run="${i}">${html(row.name)}</button></td>
-      ${Object.entries(score).map(([key,[,fmt]])=>`<td>${key === 'memory' && row.summary.memory > row.summary.capacity
+      ${columns.map(([key,[,fmt]])=>`<td>${key === 'memory' && row.summary.memory > row.summary.capacity
           ? `<span class="over-label">${memoryIcon} ${fmt(row.summary.memory)} · over limit</span>` : fmt(row.summary[key])}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
       ${warn(rows.flatMap(r => r.warnings.map(w => r.name + ': ' + w)))}</section>`
   explainFields($('#comparisons'))
@@ -724,7 +753,7 @@ async function action(name) {
     case 'save':
       if (pinned.length >= 8) return notice('Clear saved runs to start a new set.')
       request?.abort()
-      pinned.push({name:`${pinned.length + 1}. ${model(config).name} · ${device(config).name} · ${precisionCode(config)}`,
+      pinned.push({name:`${pinned.length + 1}. ${stageNames[config.stage]} · ${model(config).name} · ${device(config).name} · ${precisionCode(config)}`,
         config:{...config},summary:report.summary,warnings:report.warnings})
       compare()
       break

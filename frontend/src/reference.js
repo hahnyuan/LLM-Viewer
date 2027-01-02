@@ -48,7 +48,9 @@ export const sections = [
     ['latency', 'Latency', 'Estimated elapsed time for the selected stage and batch.', 'Chat latency equals time to first token plus the remaining decode steps multiplied by time per output token. The estimates exclude queuing, host work and network round trips to the client.'],
     ['ttft', 'First token · TTFT', 'Time to first token: the prefill time for the batch, including the projection to vocabulary logits.'],
     ['tpot', 'Per output token · TPOT', 'Time for one decode step after the first token. In Chat this uses the midpoint context length.', 'A step produces one token per sequence, so its duration is not generally the reciprocal of aggregate throughput.'],
-    ['throughput', 'Throughput (tok/s)', 'Tokens across all replicas divided by elapsed seconds.', 'Multiply batch size by DP and by the token count per sequence: input tokens including image tokens for Prefill, one for Decode, or output tokens for Chat.'],
+    ['prefill_throughput', 'Prefill (tok/s)', 'Input tokens per second across all sequences, including image tokens. Prefill ends when the first output token is ready.', 'Divide the total input token count by time to first token. The first output token does not count toward the input rate.'],
+    ['decode_throughput', 'Decode (tok/s)', 'Output tokens per second after the first token. This estimate excludes prefill and assumes one token per sequence per step.', 'Divide batch size × DP by the time for one step. For a single sequence, this is 1 ÷ TPOT in seconds. A dash means there were no decode steps.'],
+    ['throughput', 'End to end (tok/s)', 'All output tokens, including the first, divided by total time across prefill and decode.', 'Chat counts batch size × DP × output tokens. Compare this rate with a benchmark only if its timer also includes prefill.'],
     ['gpus', 'Devices', 'Device ranks in the deployment: TP × PP × DP. EP reuses these ranks.'],
     ['min_gpus', 'Capacity floor', 'A memory-only lower bound for one complete expert group and its pipeline stages.', 'Sum the stage footprints, multiply by TP and the number of attention replicas sharing experts, then divide by device capacity and round up. The result does not guarantee a valid partition.']
   ]],
@@ -99,7 +101,7 @@ export const sections = [
     ['axis', 'Vary', 'Choose one input to change. Each run keeps the other settings fixed.'],
     ['values', 'Sweep values', 'Enter up to 16 comma-separated values. Use positive integers for counts and the supported widths for precision.'],
     ['devices', 'Devices to compare', 'Select up to 16 devices across vendors and classes. Choose Apply selection, then Run sweep. Closing the dialog cancels unconfirmed changes.'],
-    ['metric', 'Chart metric', 'Choose latency, throughput, peak memory, first-token time or time per output token. Select a run to inspect it.'],
+    ['metric', 'Chart metric', 'Compare prefill, decode or end-to-end rates, timing or peak memory. Select a run to inspect it.', 'A dash means the run did not include that phase. Only Chat reports an end-to-end rate.'],
     ['saved', 'Saved runs', 'Save up to eight configurations and their estimates for comparison. Reloading the page clears the list.'],
     ['share', 'Share', 'Copy the current settings into a link. Recipients can read custom hardware values. Saved comparisons are not included.'],
     ['export', 'Export', 'CSV contains settings and totals. JSON preserves custom device specifications and includes operator details for single analyses.', 'Raw durations use seconds and sizes use bytes. Display units are decimal: 1 GB is one billion bytes.']

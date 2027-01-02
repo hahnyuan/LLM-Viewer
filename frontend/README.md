@@ -44,6 +44,10 @@ curl -fsS http://127.0.0.1:5050/api/analyze \
 
 Read `summary` for request totals, `layers` for operator costs and `warnings` for estimates that need a closer look. The browser sends its own defaults. A request with only a model ID uses the [engine defaults](../inference.py): H100 SXM, 2,048 input tokens, 128 output tokens, 16-bit weights and both efficiencies set to 1.
 
+For a Chat request, `summary.prefill_throughput` counts input tokens per second. `decode_throughput` counts output tokens per second after the first token. The existing `throughput` field covers the full request in Chat and just the selected phase in Prefill or Decode. All three rates include every sequence across the batch and DP replicas.
+
+Use `prefill_latency` and `decode_latency` for time spent in each phase, in seconds. Their sum equals `latency`. A skipped phase has zero duration and a `null` rate (blank in the browser CSV). For example, Chat with `output: 1` has `decode_steps: 0`. The older `ttft` and `tpot` fields still estimate the first token and a single decode step even when a phase is skipped.
+
 For a parameter sweep, send an array of 1–16 analysis requests to `POST /api/sweep`. The response contains one report per input in the same order.
 
 ## Build and test

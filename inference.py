@@ -258,20 +258,26 @@ def analyze(request, model=None):
         elif fixed > capacity:
             batches.append(0)
     peak = max(range(layout.pp), key=lambda i: footprints[i]["memory"])
-    total.update(footprints[peak])
+    total = {**total, **footprints[peak]}
     max_context = cache_limit(model, s, spare)
     max_batch = min(batches, default=0)
     # A self-contained copy needs every attention group sharing its routed experts.
     aggregate_bytes = sum(rank["memory"] for rank in footprints) * layout.tp * layout.joined_replicas
-    if stage == "prefill":
-        served = prompt
-    else:
-        served = steps + 1
+    sequences = batch * s["dp"]
+    served = prompt if stage == "prefill" else steps + 1
+    # TTFT and TPOT remain available for standalone estimates. The phase
+    # fields describe only work that contributes to this request.
+    decode_steps = 1 if stage == "decode" else steps
+    prefill_latency = pre["latency"] if stage != "decode" else 0
     total.update(capacity=capacity, peak_stage=peak + 1, max_batch=max_batch,
                  max_context=max_context, min_gpus=ceil(aggregate_bytes / capacity),
                  gpus=layout.devices, expert_tp=layout.expert_tp, expert_dp=layout.expert_dp,
                  ttft=pre["latency"], tpot=dec["latency"],
-                 throughput=batch * s["dp"] * served / total["latency"])
+                 prefill_latency=prefill_latency, decode_latency=decode_steps * dec["latency"],
+                 decode_steps=decode_steps,
+                 prefill_throughput=sequences * prompt / prefill_latency if prefill_latency else None,
+                 decode_throughput=sequences / dec["latency"] if decode_steps else None,
+                 throughput=sequences * served / total["latency"])
     warnings = []
     if s["unified"]:
         warnings.append("Unified memory is shared with the OS and apps. The estimate uses the full preset capacity.")
@@ -285,7 +291,7 @@ def analyze(request, model=None):
         warnings.append("Set a link rate to include transfer time.")
     if s["pp"] > 1:
         warnings.append("Pipeline stages use contiguous layers. Latency follows one batch without interleaving.")
-    return dict(summary=dict(total), layers=layers, warnings=warnings, pipeline=footprints,
+    return dict(summary=total, layers=layers, warnings=warnings, pipeline=footprints,
                 peak_ops=s["peak"], bandwidth=s["bandwidth"])
 
 

@@ -12,7 +12,9 @@ LLM Viewer estimates inference latency and memory use from model and hardware sp
 
 **Qwen4 35B A3B on a 32 GB RTX 5090.** The demo starts with 4-bit weights and 16-bit activations and cache (W4A16KV16). Open **Block 4 → Routed experts** to see the graph above. Switching to 8-bit weights raises the memory estimate from 18.5 GB to 35.8 GB, beyond the card’s capacity.
 
-Use [Compare](https://llm-viewer.com/#compare) to vary one setting at a time. Under **Vary**, choose **Hardware**, select the devices, then click **Apply selection** and **Run sweep**. The result table shows latency, throughput and peak memory side by side.
+In **Chat**, read **Prefill** for prompt processing speed and **Decode** for generation speed after the first token. **Total time** covers both phases. The rate below it counts all output tokens over that time.
+
+To compare GPUs, open [Compare](https://llm-viewer.com/#compare). Under **Vary**, choose **Hardware**, select the devices, then click **Apply selection** and **Run sweep**. Choose **Decode** in the chart to compare generation rates.
 
 ## CLI
 
@@ -46,18 +48,21 @@ runs = model.sweep(
 
 for batch, run in zip(batches, runs):
     s = run["summary"]
-    print(f"{batch:2d}  {s['ttft'] * 1000:5,.0f} ms  {s['latency']:.2f} s  "
-          f"{s['throughput']:5,.0f} tok/s  {s['memory'] / 1e9:.2f} GB")
+    print(f"Batch {batch}: prefill {s['prefill_throughput']:,.0f} tok/s, "
+          f"decode {s['decode_throughput']:,.0f} tok/s, "
+          f"end to end {s['throughput']:,.0f} tok/s")
 ```
 
 | Batch size | 1 | 4 | 8 |
 | :--- | ---: | ---: | ---: |
 | First token (ms) | 320 | 1,280 | 2,561 |
 | Total time (s) | 2.57 | 6.23 | 10.85 |
-| Output tok/s | 798 | 1,314 | 1,510 |
+| Prefill (input tok/s) | 51,163 | 51,184 | 51,188 |
+| Decode (output tok/s) | 912 | 1,653 | 1,976 |
+| End to end (output tok/s) | 798 | 1,314 | 1,510 |
 | Peak memory (GB) | 18.49 | 20.47 | 23.11 |
 
-The browser assumes 70% of peak compute and 82% of peak memory bandwidth. The examples above use the same assumptions. For the theoretical Roofline limit, set both to 100% in the viewer or omit both efficiency arguments in Python.
+These [Roofline estimates](docs/estimates.md#reading-the-three-rates) assume 70% of peak compute and 82% of peak bandwidth. They sum tokens across the batch. At batch size 8, 1,976 decode tok/s works out to 247 tok/s per sequence. Actual speeds depend on the inference engine and the quantization format.
 
 ## Reference
 

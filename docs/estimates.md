@@ -29,6 +29,20 @@ The graph shows each block in execution order. The CLI groups identical blocks t
 
 For the whole model, prefill produces the first output token in an estimated 320.2 ms. The viewer estimates the remaining 2,047 steps at a context length of 17,408 tokens and checks the final cache at 18,431. Total latency is about `320.2 ms + 2,047 × 1.0969 ms ≈ 2.57 s`. The API returns seconds and bytes; the viewer uses decimal units.
 
+## Reading the three rates
+
+For the same RTX 5090 example, the first token comes from prefill. That leaves 2,047 decode steps for 2,048 output tokens.
+
+| Rate | Tokens divided by elapsed time | Estimate |
+| --- | --- | ---: |
+| Prefill | 16,384 input tokens ÷ 0.32023 s | 51,163 tok/s |
+| Decode | 2,047 subsequent output tokens ÷ 2.24541 s | 912 tok/s |
+| End to end | 2,048 output tokens ÷ 2.56564 s | 798 tok/s |
+
+To compare with a benchmark that starts its timer **after the first token**, use Decode. For this example, set **Context tokens** to 17,408 in standalone Decode to match the midpoint used in Chat. At 16,384, Decode starts with a shorter context.
+
+The model treats all 423 operator calls in this decode step as bandwidth-bound. At an assumed 1,469.44 GB/s, moving 1.612 GB takes 1.097 ms. Small kernels may sustain much less bandwidth, and the estimate omits kernel launch time, weight unpacking and token sampling. It assumes one output token per sequence per step, without speculative decoding.
+
 ## Settings and limits
 
 | Setting | Interpretation in 0.6 |
