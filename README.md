@@ -15,9 +15,9 @@ LLM Viewer estimates inference latency and memory use from model and hardware sp
 
 **Qwen4 35B A3B on a 32 GB RTX 5090.** The demo starts with 4-bit weights and 16-bit activations and cache (W4A16KV16). Open **Block 4 → Routed experts** to see the graph above. Switching to 8-bit weights raises the memory estimate from 18.5 GB to 35.8 GB, beyond the card’s capacity.
 
-In **Chat**, read **Prefill** for prompt processing speed and **Decode** for generation speed after the first token. **Total time** covers both phases. The rate below it counts all output tokens over that time. Under **Hardware utilization**, set **Kernel launch overhead (µs)** to 0 to see the Roofline estimate without launch costs.
+In **Chat**, **Decode speed** shows how fast the model generates tokens after the first one. The **Prefill** line beneath it shows how fast the model reads the prompt. **Total time** covers both phases. The rate below it counts all output tokens over that time. Under **Hardware utilization**, set **Kernel launch overhead (µs)** to 0 to see the Roofline estimate without launch costs.
 
-To compare GPUs, open [Compare](https://llm-viewer.com/#compare). Under **Vary**, choose **Hardware**, select the devices, then click **Apply selection** and **Run sweep**. Choose **Decode** in the chart to compare generation rates.
+To compare GPUs, open [Compare](https://llm-viewer.com/#compare). Under **Vary**, choose **Hardware**, select the devices, then click **Apply selection** and **Run sweep**. The chart starts with **Decode** when available. Choose **Prefill** to compare prompt processing rates.
 
 ## CLI
 

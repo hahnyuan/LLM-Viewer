@@ -29,6 +29,7 @@ const icons = {
   sun: 'M17 12a5 5 0 1 1-10 0 5 5 0 0 1 10 0M12 1v2m0 18v2M1 12h2m18 0h2M4 4l2 2m12 12 2 2m0-16-2 2M6 18l-2 2',
   tune: 'M3 7h4m5 0h9M7 5h5v4H7zM3 17h9m5 0h4M12 15h5v4h-5z',
   clock: 'M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0M12 7v5l4 2',
+  timer: 'M9 2h6M12 2v3M18 7l2-2M20 13a8 8 0 1 1-16 0 8 8 0 0 1 16 0M12 13l3-3',
   prompt: 'M4 5h16M4 10h16M4 15h10M4 20h6',
   bolt: 'M14 2 4 14h7l-1 8 10-13h-7z',
   stack: 'm2 7 10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5',
@@ -201,8 +202,11 @@ function tools() {
   </div>`
 }
 
-function metric(key, symbol, title, value, note) {
-  return `<section data-help="${key}" class="metric"><h3>${icon(symbol)}${title}</h3><strong>${value}</strong><small>${note}</small></section>`
+function metric(key, symbol, title, value, note, noteKey = key) {
+  return `<section class="metric">
+    <div data-help="${key}"><h3>${icon(symbol)}${title}</h3><strong>${value}</strong></div>
+    <small data-help="${noteKey}">${note}</small>
+  </section>`
 }
 
 const researchNote = `<p class="research-note" role="note">
@@ -221,12 +225,13 @@ function timingMetrics(s, stage) {
       metric('latency', 'clock', 'Latency', time(s.latency), prefill ? 'Time to first token' : 'One decode step') +
       metric('gpus', 'chip', 'Devices', s.gpus, `Capacity floor · ${s.min_gpus}`)
   }
-  const decodeNote = s.decode_steps
-    ? `${time(s.tpot)}/step · ${time(s.decode_latency)} total`
-    : 'No decode steps'
-  return metric('prefill_throughput', 'prompt', 'Prefill', rate(s.prefill_throughput), `First token · ${time(s.ttft)}`) +
-    metric('decode_throughput', 'bolt', 'Decode', rate(s.decode_throughput), decodeNote) +
-    metric('throughput', 'clock', 'Total time', time(s.latency), `${rate(s.throughput)} end to end`)
+  const tokenTime = s.decode_steps
+    ? metric('tpot', 'timer', 'Time per token', time(s.tpot), `First token · ${time(s.ttft)}`, 'ttft')
+    : metric('ttft', 'timer', 'First token', time(s.ttft), 'No decode steps')
+  return metric('decode_throughput', 'bolt', 'Decode speed', rate(s.decode_throughput),
+    `Prefill · ${rate(s.prefill_throughput)}`, 'prefill_throughput') +
+    tokenTime +
+    metric('latency', 'clock', 'Total time', time(s.latency), `${rate(s.throughput)} end to end`, 'throughput')
 }
 
 const legend = `<div class="legend"><span><i class="memory"></i>Memory</span><span><i class="compute"></i>Compute</span><span><i class="communication"></i>Link</span></div>`
@@ -295,12 +300,13 @@ function analysis() {
       <section class="panel chart"><div class="head"><h2 data-help="memory">Memory footprint</h2>
         ${advice ? `<small class="over-label">${memoryIcon} ${bytes(s.memory - s.capacity)} over capacity</small>` : '<small>Per device</small>'}</div>${memory(s)}</section>
     </div>
-    <section class="panel chart"><div class="head"><h2 data-help="repeat">Execution timeline</h2><small>Grouped by layer type · before overlap</small></div>
+    <section class="panel chart"><div class="head"><h2 data-help="repeat">Execution timeline</h2>
+      ${c.stage === 'chat' ? `<small>Prefill ${time(s.prefill_latency)} · Decode ${time(s.decode_latency)}</small>` : ''}</div>
       <div class="phases"><span><i class="memory"></i>Memory-bound <b>${time(s.memory_time)}</b></span>
         <span><i class="compute"></i>Compute-bound <b>${time(s.compute_time)}</b></span>
         <span data-help="kernel_launch_time">Kernel launches <b>${time(s.kernel_launch_time)}</b></span>
         <span><i class="communication"></i>Communication <b>${time(s.communication)}</b></span></div>
-      <small class="section-divider">Time by layer group</small>
+      <small class="section-divider">Time by layer group · before overlap</small>
       ${timeline(layers)}</section>
     <section id="ops" class="panel"><div class="head"><h2 id="table-title">Operators</h2><small id="layer-name"></small></div><div id="table"></div></section>
     <section class="panel chart"><h2>Network totals & limits</h2><dl class="facts">
@@ -378,7 +384,7 @@ function applyZoom() {
 const sweepChoices = { batch:'Batch size', prompt:'Prompt / context', output:'Output tokens',
   w_bits:'Weight bits', a_bits:'Activation bits', kv_bits:'KV / state bits', tp:'Tensor parallelism', hardware:'Hardware' }
 const score = {
-  latency:['Latency',time], prefill_throughput:['Prefill',rate], decode_throughput:['Decode',rate],
+  decode_throughput:['Decode',rate], prefill_throughput:['Prefill',rate], latency:['Latency',time],
   throughput:['End to end',rate], memory:['Peak memory',bytes], ttft:['First token',time], tpot:['Decode step',time]
 }
 
@@ -411,7 +417,7 @@ function compare() {
   if (comparisons.length) showComparison()
 }
 
-function showComparison(metric = 'latency') {
+function showComparison(metric) {
   // Saved runs can mix stages. Only Chat counts outputs over the full request.
   const rows = comparisons.map(({config, summary, name, warnings}) => ({
     name, warnings, summary: {
@@ -422,6 +428,7 @@ function showComparison(metric = 'latency') {
     }
   }))
   const columns = Object.entries(score).filter(([key]) => rows.some(row => row.summary[key] != null))
+  metric ??= columns[0][0]
   const format = score[metric][1]
   const max = Math.max(...rows.map(row=>row.summary[metric])) || 1
   $('#comparisons').innerHTML = `<section class="panel chart">
