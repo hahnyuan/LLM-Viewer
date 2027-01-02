@@ -37,8 +37,8 @@ curl -fsS http://127.0.0.1:5050/api/analyze \
     "prompt": 16384,
     "output": 2048,
     "w_bits": 4,
-    "compute_efficiency": 0.70,
-    "bandwidth_efficiency": 0.82
+    "compute_efficiency": 0.60,
+    "bandwidth_efficiency": 0.75
   }'
 ```
 

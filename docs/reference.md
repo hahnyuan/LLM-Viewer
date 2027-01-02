@@ -30,8 +30,8 @@
 
 | Term | Meaning |
 | --- | --- |
-| **Compute (% of peak)** | Share of peak compute available to operators. At 70%, a 100 TFLOP/s device supplies 70 TFLOP/s. The web default is 70%. Use 100% to inspect the theoretical ceiling. This is an assumption, not a reading from a GPU monitor. |
-| **Memory bandwidth (% of peak)** | Share of peak device memory bandwidth available to operators. It does not change memory capacity or link speed. The web default is 82%. On an RTX 5090, 1,792 GB/s × 0.82 gives 1,469.44 GB/s. For a peak-rate comparison set both percentages to 100. |
+| **Compute (% of peak)** | Share of peak compute available to operators. At 60%, a 100 TFLOP/s device supplies 60 TFLOP/s. The web default is 60%. Use 100% to inspect the theoretical ceiling. This is an assumption, not a reading from a GPU monitor. |
+| **Memory bandwidth (% of peak)** | Share of peak device memory bandwidth available to operators. It does not change memory capacity or link speed. The web default is 75%. On an RTX 5090, 1,792 GB/s × 0.75 gives 1,344 GB/s. For a peak-rate comparison set both percentages to 100. |
 
 ## Parallelism
 

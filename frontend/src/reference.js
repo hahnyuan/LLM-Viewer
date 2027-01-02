@@ -19,8 +19,8 @@ export const sections = [
     ['flash', 'FlashAttention', 'Avoid storing the full attention score matrix in device memory.', 'The estimate reduces temporary storage and traffic. It keeps the same attention operation count and does not model kernel-specific tiling.']
   ]],
   ['Hardware utilization', [
-    ['compute_efficiency', 'Compute (% of peak)', 'Share of peak compute available to operators. At 70%, a 100 TFLOP/s device supplies 70 TFLOP/s.', 'The web default is 70%. Use 100% to inspect the theoretical ceiling. This is an assumption, not a reading from a GPU monitor.'],
-    ['bandwidth_efficiency', 'Memory bandwidth (% of peak)', 'Share of peak device memory bandwidth available to operators. It does not change memory capacity or link speed.', 'The web default is 82%. On an RTX 5090, 1,792 GB/s × 0.82 gives 1,469.44 GB/s. For a peak-rate comparison set both percentages to 100.']
+    ['compute_efficiency', 'Compute (% of peak)', 'Share of peak compute available to operators. At 60%, a 100 TFLOP/s device supplies 60 TFLOP/s.', 'The web default is 60%. Use 100% to inspect the theoretical ceiling. This is an assumption, not a reading from a GPU monitor.'],
+    ['bandwidth_efficiency', 'Memory bandwidth (% of peak)', 'Share of peak device memory bandwidth available to operators. It does not change memory capacity or link speed.', 'The web default is 75%. On an RTX 5090, 1,792 GB/s × 0.75 gives 1,344 GB/s. For a peak-rate comparison set both percentages to 100.']
   ]],
   ['Parallelism', [
     ['tp', 'TP · Tensor parallelism', 'Split attention and dense projections over TP ranks. With EP set to 1, TP also splits each routed expert.', 'The query heads, output groups and dense widths must divide evenly across TP ranks. KV heads must split or replicate evenly.'],

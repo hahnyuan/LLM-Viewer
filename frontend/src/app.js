@@ -11,7 +11,7 @@ const modal = $('#modal')
 const defaults = {
   stage: 'chat', batch: 1, prompt: 16384, output: 2048, w_bits: 4, a_bits: 16, kv_bits: 16,
   flash: true, tp: 1, ep: 1, pp: 1, dp: 1, link_gbps: 0, link_us: 0, overlap: 0,
-  compute_efficiency: 0.70, bandwidth_efficiency: 0.82, image_size: 0
+  compute_efficiency: 0.60, bandwidth_efficiency: 0.75, image_size: 0
 }
 const startingConfig = {...defaults, model:'Qwen/Qwen4-35B-A3B', hardware:'nvidia_RTX5090'}
 const precisionPresets = new Map([
