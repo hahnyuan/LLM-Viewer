@@ -1,5 +1,11 @@
 # Changelog
 
+## v0.6.1 · 2027-01-02
+
+Chat now shows prompt processing speed and generation speed separately. In the [RTX 5090 example](docs/estimates.md#reading-the-three-rates), Decode is estimated at 912 tok/s after the first token. The previous 798 tok/s figure includes prefill and now appears under Total time. The timing model is unchanged.
+
+Compare, browser exports and the CLI and API summaries include both rates. A request for one output token shows no decode rate because prefill already produces that token.
+
 ## v0.6.0 · 2027-01-02
 
 **Recheck saved MoE estimates with EP greater than 1.** Device count is now TP × PP × DP. EP redistributes routed experts across those ranks. With TP = EP = 8 and PP = DP = 1, the viewer now counts 8 devices instead of 64. Each rank holds one eighth of the routed experts at full width. The [parallelism guide](https://github.com/hahnyuan/LLM-Viewer/blob/v0.6.0/docs/parallelism.md) explains the layout and per-stage memory estimates.
